@@ -82,5 +82,8 @@
     "audit-ci": "^7.1.0",
     "nodemon": "^3.1.9",
     "vitest": "^3.0.6"
+  },
+  "overrides": {
+    "parse5": "8.1.1"
   }
 }
