@@ -12,6 +12,11 @@ import {
 	NotFoundError,
 } from '../infra/errors.js';
 import { toVolumeKey } from '../utils/chapterFormat.js';
+import {
+	BlankChapterError,
+	blankChapterReason,
+	blankChapterRejected,
+} from './blankChapter.js';
 import { blockKey } from './chapterGap.js';
 
 const UNIQUE_VIOLATION = '23505';
@@ -37,7 +42,7 @@ function sameVolume(left, right) {
 /**
  * Source listing and replacement for one chapter row.
  * @example const { listSources, replaceSource } = createChapterSourceReplace(deps)
- * @param {{ chapters: object, blocked: object, connectors: object, source: object, connectorSwitch: object, switches: object, pluginAccess: object, download: object, chapterPath: Function, randomId: () => string, fs: { rename: Function, rm: Function }, scanSeries: Function }} deps
+ * @param {{ chapters: object, blocked: object, connectors: object, source: object, connectorSwitch: object, switches: object, pluginAccess: object, download: object, chapterPath: Function, randomId: () => string, fs: { rename: Function, rm: Function }, scanSeries: Function, log: object }} deps
  * @returns {{ listSources: Function, replaceSource: Function }}
  */
 export function createChapterSourceReplace(deps) {
@@ -157,9 +162,29 @@ export function createChapterSourceReplace(deps) {
 				userAgent: access.userAgent,
 				targetPath: tempPath,
 			})
-			.catch((error) =>
-				discardTemp(tempPath, toDownloadError(error, { chapter, link })),
-			);
+			.catch(async (error) => {
+				await deps.fs.rm(tempPath, { force: true });
+				await blockWhenBlank(error, { link, chapter, idChapterPlugin });
+				throw toDownloadError(error, { chapter, link });
+			});
+	}
+
+	// Blocks only the chosen (link, chapter) pair: blockChapter would also
+	// delete the live row and file, which come from another source.
+	async function blockWhenBlank(error, { link, chapter, idChapterPlugin }) {
+		if (!(error instanceof BlankChapterError)) return;
+		const { idMangaConnector, idPlugin } = link;
+		const { idManga, idChapter, title, volume } = chapter;
+		await blocked.insertBlocked({
+			idMangaConnector,
+			idChapterPlugin,
+			volume,
+			reason: blankChapterReason(error),
+		});
+		const origin = { idManga, idChapter, title, volume };
+		deps.log.warn(
+			blankChapterRejected({ ...origin, idMangaConnector, idPlugin }, error),
+		);
 	}
 
 	function toDownloadError(error, { chapter, link }) {

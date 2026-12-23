@@ -46,3 +46,11 @@ _Avoid_: quarentena, suspeito pendente
 **Capítulo bloqueado**:
 Capítulo específico de um link que a descoberta nunca registra, até ser desbloqueado no ADM.
 _Avoid_: blacklist, ignorado
+
+**Página vazia**:
+Página baixada sem conteúdo nenhum: a imagem inteira é transparente ou de uma cor só.
+_Avoid_: página preta, página em branco
+
+**Capítulo vazio**:
+Capítulo em que mais da metade das páginas baixadas são páginas vazias; não é salvo e vira capítulo bloqueado no link de onde veio.
+_Avoid_: capítulo em branco, capítulo preto, capítulo corrompido

@@ -10,8 +10,8 @@ vi.mock('bullmq', () => ({
 	Queue: QueueMock,
 	Worker: WorkerMock,
 }));
-vi.mock('../../../../service/manga.js', () => ({
-	default: { downloadMangas: vi.fn() },
+vi.mock('../../../../service/chapterDownload.js', () => ({
+	default: { downloadOrBlock: vi.fn() },
 }));
 
 const { enqueueDownload, processDownloadJob } = await import(
@@ -23,7 +23,11 @@ const { PageNotFoundError } = await import(
 const { PlaceholderChapterError } = await import(
 	'../../../../service/placeholderChapter.js'
 );
-const MangaService = (await import('../../../../service/manga.js')).default;
+const { BlankChapterError } = await import(
+	'../../../../service/blankChapter.js'
+);
+const ChapterDownload = (await import('../../../../service/chapterDownload.js'))
+	.default;
 
 describe('processDownloadJob', () => {
 	afterEach(() => {
@@ -35,7 +39,7 @@ describe('processDownloadJob', () => {
 	}
 
 	test('downloads the chapter using the job data', async () => {
-		MangaService.downloadMangas.mockResolvedValue(undefined);
+		ChapterDownload.downloadOrBlock.mockResolvedValue(undefined);
 		const job = fakeJob({
 			manga: 'Test Manga',
 			chapter: 1,
@@ -45,7 +49,7 @@ describe('processDownloadJob', () => {
 
 		await processDownloadJob(job);
 
-		expect(MangaService.downloadMangas).toHaveBeenCalledWith({
+		expect(ChapterDownload.downloadOrBlock).toHaveBeenCalledWith({
 			manga: 'Test Manga',
 			chapter: 1,
 			pages: ['a'],
@@ -56,7 +60,7 @@ describe('processDownloadJob', () => {
 
 	test('discards the job and rethrows when a page 404s, so it is not retried', async () => {
 		const error = new PageNotFoundError('https://a.example/missing.jpg');
-		MangaService.downloadMangas.mockRejectedValue(error);
+		ChapterDownload.downloadOrBlock.mockRejectedValue(error);
 		const job = fakeJob();
 
 		await expect(processDownloadJob(job)).rejects.toThrow(PageNotFoundError);
@@ -69,7 +73,7 @@ describe('processDownloadJob', () => {
 			chapter: 54,
 			pageCount: 51,
 		});
-		MangaService.downloadMangas.mockRejectedValue(error);
+		ChapterDownload.downloadOrBlock.mockRejectedValue(error);
 		const job = fakeJob();
 
 		await expect(processDownloadJob(job)).rejects.toThrow(
@@ -78,9 +82,22 @@ describe('processDownloadJob', () => {
 		expect(job.discard).toHaveBeenCalledTimes(1);
 	});
 
+	test('finishes the job when the chapter was blank, since it is already blocked', async () => {
+		ChapterDownload.downloadOrBlock.mockRejectedValue(
+			new BlankChapterError({
+				manga: 'Test Manga',
+				chapter: 84,
+				totalPages: 5,
+				blankPages: 5,
+			}),
+		);
+
+		await expect(processDownloadJob(fakeJob())).resolves.toBeUndefined();
+	});
+
 	test('discards the job when its connector is disabled, so it never retries against the site', async () => {
 		const { ConflictError } = await import('../../../../infra/errors.js');
-		MangaService.downloadMangas.mockRejectedValue(
+		ChapterDownload.downloadOrBlock.mockRejectedValue(
 			new ConflictError({ message: 'Connector mangeek is disabled' }),
 		);
 		const job = fakeJob();
@@ -93,7 +110,7 @@ describe('processDownloadJob', () => {
 
 	test('does not discard the job for a transient error, so BullMQ retries it', async () => {
 		const error = new Error('network down');
-		MangaService.downloadMangas.mockRejectedValue(error);
+		ChapterDownload.downloadOrBlock.mockRejectedValue(error);
 		const job = fakeJob();
 
 		await expect(processDownloadJob(job)).rejects.toThrow('network down');
