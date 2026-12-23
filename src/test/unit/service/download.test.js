@@ -31,6 +31,7 @@ vi.mock('../../../service/imageProcessor.js', () => ({
 		imageFormatted: buffer,
 		type: 'webp',
 	})),
+	isBlankPage: vi.fn(async (buffer) => buffer.toString().includes('blank')),
 }));
 
 const fsPromises = await import('node:fs/promises');
@@ -38,10 +39,14 @@ const Download = (await import('../../../service/download.js')).default;
 const { downloadImage, PageNotFoundError } = await import(
 	'../../../service/imageDownloader.js'
 );
-const { convertImage } = await import('../../../service/imageProcessor.js');
+const { convertImage, isBlankPage } = await import(
+	'../../../service/imageProcessor.js'
+);
 const { PlaceholderChapterError } = await import(
 	'../../../service/placeholderChapter.js'
 );
+
+const { BlankChapterError } = await import('../../../service/blankChapter.js');
 
 describe('Download.downloadChapter', () => {
 	afterEach(async () => {
@@ -52,6 +57,12 @@ describe('Download.downloadChapter', () => {
 			imageFormatted: buffer,
 			type: 'webp',
 		}));
+		isBlankPage.mockImplementation(async (buffer) =>
+			buffer.toString().includes('blank'),
+		);
+		downloadImage.mockImplementation(async ({ url }) =>
+			Buffer.from(`bytes:${url}`),
+		);
 		rmSync(tempZipPath, { force: true });
 	});
 
@@ -212,6 +223,68 @@ describe('Download.downloadChapter', () => {
 			expect.stringContaining('54.cbz'),
 			{ recursive: true },
 		);
+	});
+
+	const pagesNamed = (...names) =>
+		names.map((name) => `https://a.example/${name}.webp`);
+
+	test('rejects a chapter with more than half blank pages and deletes the file', async () => {
+		withFsPromisesReady();
+
+		const error = await Download.downloadChapter({
+			manga: 'Test Manga',
+			chapter: 84,
+			pages: pagesNamed('blank-1', 'blank-2', '3'),
+		}).catch((e) => e);
+
+		expect(error).toBeInstanceOf(BlankChapterError);
+		expect(error).toMatchObject({ totalPages: 3, blankPages: 2 });
+		expect(fsPromises.rm).toHaveBeenLastCalledWith(
+			expect.stringContaining('84.cbz'),
+			{ recursive: true },
+		);
+	});
+
+	test('saves a chapter with exactly half blank pages', async () => {
+		withFsPromisesReady();
+
+		await Download.downloadChapter({
+			manga: 'Test Manga',
+			chapter: 85,
+			pages: pagesNamed('blank-1', '2'),
+		});
+
+		expect(new AdmZip(tempZipPath).getEntries()).toHaveLength(2);
+	});
+
+	test('identical blank pages count as a blank chapter, not a placeholder', async () => {
+		withFsPromisesReady();
+		downloadImage.mockResolvedValue(Buffer.from('blank'));
+
+		await expect(
+			Download.downloadChapter({
+				manga: 'Test Manga',
+				chapter: 86,
+				pages: pagesNamed('1', '2', '3'),
+			}),
+		).rejects.toThrow(BlankChapterError);
+	});
+
+	test('judges the pages inside a zip bundle', async () => {
+		withFsPromisesReady();
+		const bundle = new AdmZip();
+		bundle.addFile('01.jpg', Buffer.from('blank'));
+		bundle.addFile('02.jpg', Buffer.from('blank'));
+		bundle.addFile('03.jpg', Buffer.from('art'));
+		downloadImage.mockResolvedValue(bundle.toBuffer());
+
+		await expect(
+			Download.downloadChapter({
+				manga: 'Test Manga',
+				chapter: 87,
+				pages: ['https://a.example/bundle.zip'],
+			}),
+		).rejects.toMatchObject({ totalPages: 3, blankPages: 2 });
 	});
 
 	test('download.downloadChapter writes to targetPath when given', async () => {

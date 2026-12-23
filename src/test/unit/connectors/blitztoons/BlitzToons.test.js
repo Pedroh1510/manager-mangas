@@ -398,6 +398,19 @@ describe('BlitzToons', () => {
 			expect(pages).toEqual(['https://blitztoons.com/static/x.webp']);
 		});
 
+		// The site swapped page images for empty inline SVGs (between 2026-11-14
+		// and 2026-11-24); saving them produced fully transparent chapters.
+		test('reader page serving data: placeholders rejects', async () => {
+			const { connector } = buildConnector({
+				[`GET ${SITE}/ler/x/84`]: html(readFixture('ler-placeholder-84.html')),
+			});
+
+			const result = connector._getPages({ id: 'x/84' });
+
+			await expect(result).rejects.toThrow('"data:image/svg+xml');
+			await expect(result).rejects.toThrow('expected an http(s) image URL');
+		});
+
 		test('reader page without images rejects', async () => {
 			const { connector } = buildConnector({
 				[`GET ${SITE}/ler/x/1`]: html('<div class="lock-card">VIP</div>'),

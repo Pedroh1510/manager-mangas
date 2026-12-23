@@ -1,9 +1,9 @@
 import sharp from 'sharp';
 import CONFIG_ENV from '../infra/env.js';
 import logger from '../infra/logger.js';
+import { countPipelineEvent } from '../infra/telemetry/business.js';
 import { detectImageExtension } from '../utils/imageFormat.js';
 import { createConcurrencyLimiter } from './concurrencyLimiter.js';
-import { countPipelineEvent } from '../infra/telemetry/business.js';
 
 // One libvips thread per encode: concurrency is capped by the limiter below,
 // otherwise every parallel encode spawns a pool sized to the host's cores.
@@ -58,13 +58,17 @@ async function encodeOrKeep(image, extension) {
 /**
  * Builds a page converter. Encodes to WebP through a process-wide limiter,
  * or keeps the original bytes when conversion is off, the source is already
- * WebP/AVIF, or it is too tall to encode.
+ * WebP/AVIF, or it is too tall to encode. Pass `runLimited` to share a limiter
+ * with other image work.
  * @example const convert = createImageConverter({ isEnabled: true, concurrency: 2 });
- * @param {{ isEnabled: boolean, concurrency: number }} options
+ * @param {{ isEnabled: boolean, concurrency: number, runLimited?: Function }} options
  * @returns {(image: Buffer) => Promise<{ imageFormatted: Buffer, type: string }>}
  */
-export function createImageConverter({ isEnabled, concurrency }) {
-	const runLimited = createConcurrencyLimiter(concurrency);
+export function createImageConverter({
+	isEnabled,
+	concurrency,
+	runLimited = createConcurrencyLimiter(concurrency),
+}) {
 	return async function convert(image) {
 		const extension = detectImageExtension(image);
 		if (!isEnabled || ALREADY_COMPACT_EXTENSIONS.has(extension)) {
@@ -74,7 +78,37 @@ export function createImageConverter({ isEnabled, concurrency }) {
 	};
 }
 
+// Encoding and blank detection both decode whole pages, so they share one cap.
+const runImageWorkLimited = createConcurrencyLimiter(
+	CONFIG_ENV.IMAGE_CONVERSION_CONCURRENCY,
+);
+
 export const convertImage = createImageConverter({
 	isEnabled: CONFIG_ENV.IMAGE_CONVERSION_ENABLED,
 	concurrency: CONFIG_ENV.IMAGE_CONVERSION_CONCURRENCY,
+	runLimited: runImageWorkLimited,
 });
+
+async function hasNoContent(image) {
+	const { channels } = await sharp(image).stats();
+	// sharp puts alpha last: 2 channels = grey + alpha, 4 = RGB + alpha.
+	const hasAlpha = channels.length === 2 || channels.length === 4;
+	if (hasAlpha && channels.at(-1).max === 0) return true;
+	return channels.every(({ min, max }) => min === max);
+}
+
+/**
+ * "Página vazia" (GLOSSARY): the whole image is transparent or one color.
+ * Bytes that cannot be decoded are not judged blank, only logged.
+ * @example await isBlankPage(await readFile('1.webp')) // false
+ * @param {Buffer} image
+ * @returns {Promise<boolean>}
+ */
+export async function isBlankPage(image) {
+	try {
+		return await runImageWorkLimited(() => hasNoContent(image));
+	} catch (error) {
+		logger.warn({ event: 'page_blank_check_failed', error: error.message });
+		return false;
+	}
+}
