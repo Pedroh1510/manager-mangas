@@ -182,9 +182,10 @@ docker exec <container> node src/scripts/sweepBlankChapters.js > relatorio.txt
 docker exec <container> node src/scripts/sweepBlankChapters.js --apply > aplicado.txt
 ```
 
-- O progresso sai em stderr (a cada 100 arquivos); o relatório sai em stdout, no fim.
+- O progresso sai em stderr (a cada 100 arquivos); cada achado sai em stdout assim que é encontrado, uma linha por arquivo, e os totais no fim. Os logs JSON também vão para stdout; `grep '^\['` separa os achados.
 - `[found]`: vazio, seria bloqueado. `[blocked]`: bloqueado agora. `[failed]`: o bloqueio falhou (código de saída 1; rodar de novo é seguro).
-- `[orphan]`: arquivo vazio sem capítulo correspondente no banco; nunca é alterado. `[unreadable]`: `.cbz` que não abre; nunca é alterado.
+- `[orphan]`: arquivo vazio sem capítulo correspondente no banco; nunca é alterado. `[unreadable]`: `.cbz` que não abre ou que passou de 60 s de leitura; nunca é alterado.
+- Página que na verdade é HTML (erro do site salvo como imagem) conta como página vazia e gera o log `page_not_image`.
 - `docker exec -e IMAGE_CONVERSION_CONCURRENCY=1 …` reduz o uso de CPU, com a varredura mais lenta.
 
 ## Estrutura do Projeto

@@ -22,23 +22,28 @@ function describeChapter({ path, chapter }) {
 	return `${title} | vol ${volume} | idManga ${idManga} | idChapter ${idChapter} | link ${idMangaConnector} (${idPlugin})`;
 }
 
-function formatBlank(item) {
-	const pages = `${item.blankPages}/${item.totalPages} páginas vazias`;
-	const failure = item.error ? ` | erro: ${item.error}` : '';
-	return `[${item.status}] ${describeChapter(item)} | ${pages}${failure}`;
+/**
+ * One line per blank or unreadable file, always in the same field order.
+ * Whitespace is collapsed because sharp and zip errors may span lines.
+ * @example formatFinding({ path, chapter: null, status: 'orphan', totalPages: 5, blankPages: 5 })
+ * @param {{ path: string, chapter: object|null, status: string, totalPages?: number, blankPages?: number, error?: string }} finding
+ * @returns {string}
+ */
+export function formatFinding(finding) {
+	const { status, blankPages = '?', totalPages = '?', error } = finding;
+	const pages = `${blankPages}/${totalPages} páginas vazias`;
+	const failure = error ? ` | erro: ${error}` : '';
+	const line = `[${status}] ${describeChapter(finding)} | ${pages}${failure}`;
+	return line.replace(/\s+/g, ' ');
 }
 
 /**
- * Human-readable sweep result, one line per blank or unreadable file.
- * @example formatSweepReport({ scanned: 1, blank: [], unreadable: [] })
+ * @example formatSweepSummary({ scanned: 1, blank: [], unreadable: [] })
  * @param {{ scanned: number, blank: object[], unreadable: object[] }} result
  * @returns {string}
  */
-export function formatSweepReport({ scanned, blank, unreadable }) {
+export function formatSweepSummary({ scanned, blank, unreadable }) {
 	return [
-		...blank.map(formatBlank),
-		...unreadable.map(({ path, error }) => `[unreadable] ${path} | ${error}`),
-		'',
 		`Arquivos lidos: ${scanned}`,
 		`Capítulos vazios: ${blank.length}`,
 		`Arquivos ilegíveis: ${unreadable.length}`,

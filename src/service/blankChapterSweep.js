@@ -6,12 +6,21 @@ import { blankChapterReason, isBlankChapter } from './blankChapter.js';
 import { countCbzPages, listCbzFiles } from './cbzPages.js';
 import ChapterFixes from './chapterFixes.js';
 import Download from './download.js';
+import { runWithFileDeadline } from './fileDeadline.js';
+
+// A long manhwa chapter takes a few seconds. On timeout its queued pages are
+// dropped, but pages already inside sharp run to the end. They keep their slots
+// in the image limiter, so abandoned work never exceeds that cap; the next file
+// waits for a free slot, and that wait (about one page) counts in its own limit.
+const FILE_TIMEOUT_MS = 60_000;
 
 /**
  * @example const sweep = createBlankChapterSweep(deps); await sweep({ shouldApply: false })
- * @param {{ listCbzFiles: Function, listChapters: Function, chapterPath: Function, countPages: Function, blockChapter: Function }} deps
+ * @param {{ listCbzFiles: Function, listChapters: Function, chapterPath: Function, countPages: Function, blockChapter: Function, fileTimeoutMs?: number }} deps
  */
 export function createBlankChapterSweep(deps) {
+	const { fileTimeoutMs = FILE_TIMEOUT_MS } = deps;
+
 	// A title the API would refuse has no file inside downloads/ to match.
 	function pathOrNull(chapter, volume) {
 		try {
@@ -40,7 +49,12 @@ export function createBlankChapterSweep(deps) {
 
 	async function inspect(path) {
 		try {
-			return { path, ...(await deps.countPages(path)) };
+			const counts = await runWithFileDeadline({
+				path,
+				timeoutMs: fileTimeoutMs,
+				readFile: (signal) => deps.countPages(path, { signal }),
+			});
+			return { path, ...counts };
 		} catch (error) {
 			return { path, error: error.message };
 		}
@@ -59,26 +73,45 @@ export function createBlankChapterSweep(deps) {
 		}
 	}
 
+	// null for a good file: only blank and unreadable ones are findings.
+	async function findProblem(path, chapter, shouldApply) {
+		const file = await inspect(path);
+		if (file.error) return { ...file, chapter, status: 'unreadable' };
+		if (!isBlankChapter(file)) return null;
+		return settle(file, chapter, shouldApply);
+	}
+
 	/**
 	 * Checks every .cbz on disk. Without `shouldApply` nothing changes; with it
-	 * each blank chapter that has a row is blocked at its source.
-	 * @example await sweep({ shouldApply: true, onProgress: (done, total) => {} })
+	 * each blank chapter that has a row is blocked at its source. `onFinding`
+	 * gets each blank or unreadable file right away, so an interrupted sweep
+	 * still leaves its partial result.
+	 * @example await sweep({ shouldApply: true, onFinding: (finding) => {}, onProgress: (done, total) => {} })
 	 * @returns {Promise<{ scanned: number, blank: object[], unreadable: object[] }>}
 	 */
-	return async function sweep({ shouldApply, onProgress = () => {} }) {
+	return async function sweep({
+		shouldApply,
+		onFinding = () => {},
+		onProgress = () => {},
+	}) {
 		const files = await deps.listCbzFiles();
 		const chapterByFile = await indexChaptersByFile(files);
-		const blank = [];
-		const unreadable = [];
+		const findings = [];
 		for (const [index, path] of files.entries()) {
-			const file = await inspect(path);
-			if (file.error) unreadable.push(file);
-			else if (isBlankChapter(file)) {
-				blank.push(await settle(file, chapterByFile.get(path), shouldApply));
+			const chapter = chapterByFile.get(path) ?? null;
+			const finding = await findProblem(path, chapter, shouldApply);
+			if (finding) {
+				findings.push(finding);
+				onFinding(finding);
 			}
 			onProgress(index + 1, files.length);
 		}
-		return { scanned: files.length, blank, unreadable };
+		const isUnreadable = ({ status }) => status === 'unreadable';
+		return {
+			scanned: files.length,
+			blank: findings.filter((finding) => !isUnreadable(finding)),
+			unreadable: findings.filter(isUnreadable),
+		};
 	};
 }
 
