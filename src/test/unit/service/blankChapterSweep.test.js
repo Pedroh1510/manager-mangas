@@ -13,9 +13,10 @@ const row = (idChapter, volume, title = 'M') => ({
 const BLANK = { totalPages: 5, blankPages: 5 };
 const GOOD = { totalPages: 5, blankPages: 0 };
 
-function build(options) {
+function build({ fileTimeoutMs, ...options }) {
 	const deps = new FakeSweepDeps(options);
-	return { deps, sweep: createBlankChapterSweep(deps.asDeps()) };
+	const sweep = createBlankChapterSweep({ ...deps.asDeps(), fileTimeoutMs });
+	return { deps, sweep };
 }
 
 describe('blankChapterSweep', () => {
@@ -95,7 +96,12 @@ describe('blankChapterSweep', () => {
 		const result = await sweep({ shouldApply: false });
 
 		expect(result.unreadable).toEqual([
-			{ path: '/d/M/1.0000.cbz', error: 'Invalid END header' },
+			{
+				path: '/d/M/1.0000.cbz',
+				error: 'Invalid END header',
+				chapter: null,
+				status: 'unreadable',
+			},
 		]);
 		expect(result.blank).toHaveLength(1);
 	});
@@ -134,5 +140,43 @@ describe('blankChapterSweep', () => {
 		const { blank } = await sweep({ shouldApply: false });
 
 		expect(blank[0].chapter.idChapter).toBe(2);
+	});
+
+	test('hands over each finding before reading the next file', async () => {
+		const { sweep } = build({
+			files: {
+				'/d/M/1.0000.cbz': BLANK,
+				'/d/M/2.0000.cbz': GOOD,
+				'/d/M/3.0000.cbz': new Error('bad zip'),
+			},
+			chapters: [row(1, '1.0000'), row(3, '3.0000')],
+		});
+		const events = [];
+
+		await sweep({
+			shouldApply: false,
+			onFinding: ({ status, chapter }) =>
+				events.push(`${status} ${chapter.idChapter}`),
+			onProgress: (done) => events.push(done),
+		});
+
+		expect(events).toEqual(['found 1', 1, 2, 'unreadable 3', 3]);
+	});
+
+	test('a file over the time limit is unreadable, aborted, and the sweep goes on', async () => {
+		const { deps, sweep } = build({
+			files: { '/d/M/1.0000.cbz': 'hang', '/d/M/2.0000.cbz': BLANK },
+			chapters: [row(2, '2.0000')],
+			fileTimeoutMs: 5,
+		});
+
+		const { unreadable, blank } = await sweep({ shouldApply: true });
+
+		expect(unreadable[0].error).toBe(
+			'Tempo esgotado em "/d/M/1.0000.cbz": esperado terminar em até 5 ms',
+		);
+		expect(blank[0].status).toBe('blocked');
+		expect(deps.signals['/d/M/1.0000.cbz'].aborted).toBe(true);
+		expect(deps.signals['/d/M/2.0000.cbz'].aborted).toBe(false);
 	});
 });

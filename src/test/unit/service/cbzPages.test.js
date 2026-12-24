@@ -61,6 +61,22 @@ describe('countCbzPages', () => {
 		expect(await countCbzPages(path)).toEqual({ totalPages: 1, blankPages: 1 });
 	});
 
+	test('counts saved HTML error pages as blank pages', async () => {
+		const html = Buffer.from('<!DOCTYPE html><html></html>');
+		const path = await writeCbz('4.cbz', [html, html, await artPage()]);
+
+		expect(await countCbzPages(path)).toEqual({ totalPages: 3, blankPages: 2 });
+	});
+
+	test('stops when the signal is aborted', async () => {
+		const path = await writeCbz('5.cbz', [await artPage()]);
+		const signal = AbortSignal.abort(new Error('tempo esgotado'));
+
+		await expect(countCbzPages(path, { signal })).rejects.toThrow(
+			'tempo esgotado',
+		);
+	});
+
 	test('rejects a file that is not a zip', async () => {
 		const path = join(root, '3.cbz');
 		await writeFile(path, '');

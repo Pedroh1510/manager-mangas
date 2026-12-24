@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import CONFIG_ENV from '../infra/env.js';
 import logger from '../infra/logger.js';
 import { countPipelineEvent } from '../infra/telemetry/business.js';
-import { detectImageExtension } from '../utils/imageFormat.js';
+import { detectImageExtension, isMarkup } from '../utils/imageFormat.js';
 import { createConcurrencyLimiter } from './concurrencyLimiter.js';
 
 // One libvips thread per encode: concurrency is capped by the limiter below,
@@ -89,7 +89,23 @@ export const convertImage = createImageConverter({
 	runLimited: runImageWorkLimited,
 });
 
-async function hasNoContent(image) {
+// Narrow enough to be cheap, and JPEG/WebP can shrink while decoding.
+const THUMBNAIL_WIDTH = 64;
+const LOGGED_START_LENGTH = 40;
+
+// flatten: colors hidden under full transparency are not content.
+async function isThumbnailVaried(image) {
+	const { data: samples, info } = await sharp(image)
+		.flatten()
+		.resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+		.raw()
+		.toBuffer({ resolveWithObject: true });
+	return samples.some(
+		(sample, index) => sample !== samples[index % info.channels],
+	);
+}
+
+async function isUniformAtFullSize(image) {
 	const { channels } = await sharp(image).stats();
 	// sharp puts alpha last: 2 channels = grey + alpha, 4 = RGB + alpha.
 	const hasAlpha = channels.length === 2 || channels.length === 4;
@@ -97,17 +113,45 @@ async function hasNoContent(image) {
 	return channels.every(({ min, max }) => min === max);
 }
 
+// A varied thumbnail proves there is content, which settles nearly every page.
+// A uniform one may have averaged a small detail away, and a blank verdict
+// deletes chapters, so it is confirmed at full size.
+async function hasNoContent(image) {
+	if (await isThumbnailVaried(image)) return false;
+	return isUniformAtFullSize(image);
+}
+
+function logNotImage(image) {
+	const startsWith = image
+		.toString('utf8')
+		.trim()
+		.slice(0, LOGGED_START_LENGTH);
+	logger.warn({ event: 'page_not_image', bytes: image.length, startsWith });
+}
+
 /**
  * "Página vazia" (GLOSSARY): the whole image is transparent or one color.
- * Bytes that cannot be decoded are not judged blank, only logged.
+ * An HTML error page saved as an image has no content either, so it counts the
+ * same. Other bytes that cannot be decoded are not judged, only logged.
+ * Aborting `signal` rejects checks still waiting for a slot; one already
+ * inside sharp cannot be cancelled and keeps its slot until it ends.
  * @example await isBlankPage(await readFile('1.webp')) // false
  * @param {Buffer} image
+ * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<boolean>}
  */
-export async function isBlankPage(image) {
+export async function isBlankPage(image, { signal } = {}) {
+	if (isMarkup(image)) {
+		logNotImage(image);
+		return true;
+	}
 	try {
-		return await runImageWorkLimited(() => hasNoContent(image));
+		return await runImageWorkLimited(async () => {
+			signal?.throwIfAborted();
+			return hasNoContent(image);
+		});
 	} catch (error) {
+		signal?.throwIfAborted();
 		logger.warn({ event: 'page_blank_check_failed', error: error.message });
 		return false;
 	}

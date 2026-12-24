@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
-	formatSweepReport,
+	formatFinding,
+	formatSweepSummary,
 	parseSweepArgs,
 } from '../../../scripts/sweepCli.js';
 
@@ -15,7 +16,7 @@ describe('parseSweepArgs', () => {
 	});
 });
 
-describe('formatSweepReport', () => {
+describe('formatFinding', () => {
 	const chapter = {
 		idChapter: 1,
 		idManga: 9,
@@ -24,42 +25,48 @@ describe('formatSweepReport', () => {
 		title: 'M',
 		volume: '84.0000',
 	};
-	const counts = { totalPages: 5, blankPages: 5 };
+	const blank = { path: '/d/M/84.cbz', totalPages: 5, blankPages: 5 };
+	const described =
+		'M | vol 84.0000 | idManga 9 | idChapter 1 | link 3 (blitztoons)';
 
 	test('lists manga, volume, ids, link and page counts', () => {
-		const report = formatSweepReport({
-			scanned: 2,
-			blank: [
-				{ path: '/d/M/84.0000.cbz', ...counts, chapter, status: 'found' },
-			],
-			unreadable: [],
-		});
-
-		expect(report).toContain(
-			'[found] M | vol 84.0000 | idManga 9 | idChapter 1 | link 3 (blitztoons) | 5/5 páginas vazias',
+		expect(formatFinding({ ...blank, chapter, status: 'found' })).toBe(
+			`[found] ${described} | 5/5 páginas vazias`,
 		);
-		expect(report).toContain('Arquivos lidos: 2');
-		expect(report).toContain('Capítulos vazios: 1');
 	});
 
-	test('shows orphans, failures and unreadable files', () => {
-		const report = formatSweepReport({
-			scanned: 3,
-			blank: [
-				{ path: '/d/X/1.cbz', ...counts, chapter: null, status: 'orphan' },
-				{
-					path: '/d/M/84.cbz',
-					...counts,
-					chapter,
-					status: 'failed',
-					error: 'db gone',
-				},
-			],
-			unreadable: [{ path: '/d/M/3.cbz', error: 'bad zip' }],
-		});
+	test('shows the path of an orphan', () => {
+		expect(formatFinding({ ...blank, chapter: null, status: 'orphan' })).toBe(
+			'[orphan] /d/M/84.cbz | sem registro no banco | 5/5 páginas vazias',
+		);
+	});
 
-		expect(report).toContain('[orphan] /d/X/1.cbz | sem registro no banco');
-		expect(report).toContain('erro: db gone');
-		expect(report).toContain('[unreadable] /d/M/3.cbz | bad zip');
+	test('shows why a block failed', () => {
+		const failed = { ...blank, chapter, status: 'failed', error: 'db gone' };
+
+		expect(formatFinding(failed)).toBe(
+			`[failed] ${described} | 5/5 páginas vazias | erro: db gone`,
+		);
+	});
+
+	test('an unreadable file has no counts, and a multiline error stays on one line', () => {
+		const unreadable = {
+			path: '/d/M/84.cbz',
+			chapter,
+			status: 'unreadable',
+			error: 'bad\nzip',
+		};
+
+		expect(formatFinding(unreadable)).toBe(
+			`[unreadable] ${described} | ?/? páginas vazias | erro: bad zip`,
+		);
+	});
+});
+
+describe('formatSweepSummary', () => {
+	test('totals the files read, blank and unreadable', () => {
+		expect(
+			formatSweepSummary({ scanned: 3, blank: [{}, {}], unreadable: [{}] }),
+		).toBe('Arquivos lidos: 3\nCapítulos vazios: 2\nArquivos ilegíveis: 1');
 	});
 });
