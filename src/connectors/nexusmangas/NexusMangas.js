@@ -23,6 +23,19 @@ const BROWSER_USER_AGENT =
 	'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0';
 const CATALOG_SELECT = 'id,slug,title,cover_url,alternative_title';
 const CHAPTER_SELECT = 'id,work_id,number,chapter_label,title,published_at';
+// The API returns covers as storage keys ("works/<id>/cover/<file>.webp");
+// the site turns them into this public endpoint, which redirects to the CDN.
+const PUBLIC_MEDIA_PATH = '/functions/v1/read-public-media';
+
+/**
+ * @example toCoverUrl('works/1/cover/c.webp') // 'https://supabase…/functions/v1/read-public-media?key=works%2F1%2Fcover%2Fc.webp'
+ * @param {string|null|undefined} coverUrl
+ * @returns {string|null|undefined}
+ */
+function toCoverUrl(coverUrl) {
+	if (!coverUrl || /^https?:\/\//i.test(coverUrl)) return coverUrl;
+	return `${SUPABASE_URL}${PUBLIC_MEDIA_PATH}?key=${encodeURIComponent(coverUrl)}`;
+}
 
 export default class NexusMangas extends Connector {
 	constructor({ apiDelayMs = API_DELAY_MS, logger = defaultLogger } = {}) {
@@ -60,7 +73,7 @@ export default class NexusMangas extends Connector {
 			if (page.length < CATALOG_PAGE_SIZE) break;
 		}
 		return works.map((work) =>
-			this._toCatalogEntry(work.id, work.title, work.cover_url, [
+			this._toCatalogEntry(work.id, work.title, toCoverUrl(work.cover_url), [
 				work.alternative_title,
 			]),
 		);
