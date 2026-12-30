@@ -163,9 +163,24 @@ describe('NexusMangas', () => {
 			expect(withCover).toEqual({
 				id: recorded.id,
 				title: recorded.title,
-				coverUrl: recorded.cover_url,
+				coverUrl: `${SUPABASE}/functions/v1/read-public-media?key=${encodeURIComponent(recorded.cover_url)}`,
 			});
 			expect(withoutCover).toEqual({ id: 'work-2', title: 'Obra 2' });
+		});
+
+		test('catalog keeps an absolute cover_url as it is', async () => {
+			const absolute = 'https://assets.nexusmangas.com/works/x/cover/c.webp';
+			const { connector } = await initializedConnector(
+				siteRoutes({
+					[`GET ${SUPABASE}/rest/v1/works`]: json([
+						{ ...work(1), cover_url: absolute },
+					]),
+				}),
+			);
+
+			const [entry] = await connector._getMangas();
+
+			expect(entry.coverUrl).toBe(absolute);
 		});
 		test('catalog requests and maps alternative_title', async () => {
 			const { connector, site } = await initializedConnector(
