@@ -6,7 +6,8 @@ const QueueMock = vi.fn().mockImplementation(function Queue() {
 });
 const WorkerMock = vi.fn();
 
-vi.mock('bullmq', () => ({
+vi.mock('bullmq', async (importOriginal) => ({
+	UnrecoverableError: (await importOriginal()).UnrecoverableError,
 	Queue: QueueMock,
 	Worker: WorkerMock,
 }));
@@ -14,6 +15,7 @@ vi.mock('../../../../service/chapterDownload.js', () => ({
 	default: { downloadOrBlock: vi.fn() },
 }));
 
+const { UnrecoverableError } = await import('bullmq');
 const { enqueueDownload, processDownloadJob } = await import(
 	'../../../../service/queue/downloadQueue.js'
 );
@@ -36,7 +38,14 @@ describe('processDownloadJob', () => {
 	});
 
 	function fakeJob(data = {}) {
-		return { data, discard: vi.fn() };
+		return { data };
+	}
+
+	async function jobError(job) {
+		return processDownloadJob(job).then(
+			() => undefined,
+			(error) => error,
+		);
 	}
 
 	test('downloads the chapter using the job data', async () => {
@@ -56,19 +65,20 @@ describe('processDownloadJob', () => {
 			pages: ['a'],
 			idChapter: 'c1',
 		});
-		expect(job.discard).not.toHaveBeenCalled();
 	});
 
-	test('discards the job and rethrows when a page 404s, so it is not retried', async () => {
+	test('fails the job for good when a page 404s, so it is not retried', async () => {
 		const error = new PageNotFoundError('https://a.example/missing.jpg');
 		ChapterDownload.downloadOrBlock.mockRejectedValue(error);
 		const job = fakeJob();
 
-		await expect(processDownloadJob(job)).rejects.toThrow(PageNotFoundError);
-		expect(job.discard).toHaveBeenCalledTimes(1);
+		const thrown = await jobError(job);
+		expect(thrown).toBeInstanceOf(UnrecoverableError);
+		expect(thrown.message).toBe(error.message);
+		expect(thrown.cause).toBe(error);
 	});
 
-	test('discards the job when every page is the same placeholder image', async () => {
+	test('fails the job for good when every page is the same placeholder image', async () => {
 		const error = new PlaceholderChapterError({
 			manga: 'Test Manga',
 			chapter: 54,
@@ -77,10 +87,9 @@ describe('processDownloadJob', () => {
 		ChapterDownload.downloadOrBlock.mockRejectedValue(error);
 		const job = fakeJob();
 
-		await expect(processDownloadJob(job)).rejects.toThrow(
-			PlaceholderChapterError,
-		);
-		expect(job.discard).toHaveBeenCalledTimes(1);
+		const thrown = await jobError(job);
+		expect(thrown).toBeInstanceOf(UnrecoverableError);
+		expect(thrown.cause).toBe(error);
 	});
 
 	test('finishes the job when the chapter was blank, since it is already blocked', async () => {
@@ -96,26 +105,24 @@ describe('processDownloadJob', () => {
 		await expect(processDownloadJob(fakeJob())).resolves.toBeUndefined();
 	});
 
-	test('discards the job when its connector is disabled, so it never retries against the site', async () => {
+	test('fails the job for good when its connector is disabled, so it never retries against the site', async () => {
 		const { ConflictError } = await import('../../../../infra/errors.js');
 		ChapterDownload.downloadOrBlock.mockRejectedValue(
 			new ConflictError({ message: 'Connector mangeek is disabled' }),
 		);
 		const job = fakeJob();
 
-		await expect(processDownloadJob(job)).rejects.toMatchObject({
-			statusCode: 409,
-		});
-		expect(job.discard).toHaveBeenCalledTimes(1);
+		const thrown = await jobError(job);
+		expect(thrown).toBeInstanceOf(UnrecoverableError);
+		expect(thrown.cause).toMatchObject({ statusCode: 409 });
 	});
 
-	test('does not discard the job for a transient error, so BullMQ retries it', async () => {
+	test('rethrows a transient error untouched, so BullMQ retries it', async () => {
 		const error = new Error('network down');
 		ChapterDownload.downloadOrBlock.mockRejectedValue(error);
 		const job = fakeJob();
 
-		await expect(processDownloadJob(job)).rejects.toThrow('network down');
-		expect(job.discard).not.toHaveBeenCalled();
+		await expect(processDownloadJob(job)).rejects.toBe(error);
 	});
 });
 

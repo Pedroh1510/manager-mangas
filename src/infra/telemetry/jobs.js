@@ -48,7 +48,7 @@ function markInsideJob(span) {
  * trace outlives the tail sampler's 30 s decision and is dropped unseen.
  */
 function createJobTelemetry() {
-	const telemetry = new BullMQOtel(METER_NAME);
+	const telemetry = new BullMQOtel({ tracerName: METER_NAME });
 	const { tracer } = telemetry;
 	telemetry.tracer = {
 		startSpan(name, options, ctx) {
