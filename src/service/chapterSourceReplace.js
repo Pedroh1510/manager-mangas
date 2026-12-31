@@ -11,6 +11,7 @@ import {
 	ConflictError,
 	NotFoundError,
 } from '../infra/errors.js';
+import { isUniqueViolation } from '../infra/pgErrors.js';
 import { toVolumeKey } from '../utils/chapterFormat.js';
 import {
 	BlankChapterError,
@@ -19,7 +20,6 @@ import {
 } from './blankChapter.js';
 import { blockKey } from './chapterGap.js';
 
-const UNIQUE_VIOLATION = '23505';
 const TEMP_SUFFIX = '.replacing';
 
 /**
@@ -202,7 +202,7 @@ export function createChapterSourceReplace(deps) {
 	}
 
 	function toUpdateError(error, { idMangaConnector, idChapterPlugin }) {
-		if (error?.code !== UNIQUE_VIOLATION) return error;
+		if (!isUniqueViolation(error)) return error;
 		return new ConflictError({
 			message: `Capítulo ${idChapterPlugin} do link ${idMangaConnector} já está salvo em outra linha`,
 			action: 'Apague ou corrija a outra linha antes de trocar a fonte',

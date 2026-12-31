@@ -7,6 +7,7 @@ import {
 	ValidationError,
 } from '../infra/errors.js';
 import logger from '../infra/logger.js';
+import { isUniqueViolation } from '../infra/pgErrors.js';
 import { countPipelineEvent } from '../infra/telemetry/business.js';
 import ChaptersRepository from '../repository/chapters.js';
 import CoverSuggestionsRepository from '../repository/coverSuggestions.js';
@@ -83,7 +84,7 @@ async function linkConnector({
 		idMangaPlugin,
 		titlePlugin,
 	}).catch((error) => {
-		if (error.message.includes('duplicate key')) {
+		if (isUniqueViolation(error)) {
 			throw new BadRequestError({
 				cause: error,
 				message: 'This manga is already linked to this connector',

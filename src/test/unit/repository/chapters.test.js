@@ -46,3 +46,34 @@ describe('ChaptersRepository.updateChapterSource', () => {
 		).rejects.toBe(duplicate);
 	});
 });
+
+describe('ChaptersRepository.insertChapter', () => {
+	const chapter = {
+		idManga: 1,
+		idMangaConnector: 31,
+		idChapterPlugin: 'x',
+		name: 'n',
+		volume: '177',
+	};
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	test('answers undefined on a unique violation, whatever its message', async () => {
+		database.query.mockRejectedValueOnce(
+			Object.assign(new Error('chave duplicada'), { code: '23505' }),
+		);
+
+		expect(await ChaptersRepository.insertChapter(chapter)).toBeUndefined();
+	});
+
+	test('propagates any other error', async () => {
+		const failure = Object.assign(new Error('no table'), { code: '42P01' });
+		database.query.mockRejectedValueOnce(failure);
+
+		await expect(ChaptersRepository.insertChapter(chapter)).rejects.toBe(
+			failure,
+		);
+	});
+});

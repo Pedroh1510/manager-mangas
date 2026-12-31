@@ -21,7 +21,7 @@ async function migrateDownOne() {
 	const count = (await readdir(dir)).filter(
 		(file) => file >= '1760700000000_add-cover-suggestions',
 	).length;
-	const dbClient = await database.getNewClient();
+	const dbClient = await database.checkoutClient();
 	try {
 		await migrationRunner({
 			dbClient,
@@ -32,7 +32,7 @@ async function migrateDownOne() {
 			verbose: false,
 		});
 	} finally {
-		await dbClient.end();
+		dbClient.release(true);
 	}
 }
 

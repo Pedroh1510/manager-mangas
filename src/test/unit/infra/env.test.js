@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
 	parseImageConversionConcurrency,
 	parseImageConversionEnabled,
+	parsePositiveInteger,
 } from '../../../infra/env.js';
 
 describe('env parsing', () => {
@@ -21,6 +22,27 @@ describe('env parsing', () => {
 		expect(parseImageConversionConcurrency('-1', cores)).toBe(7);
 		expect(parseImageConversionConcurrency('abc', cores)).toBe(7);
 		expect(parseImageConversionConcurrency(undefined, 1)).toBe(1);
+	});
+
+	test('positive integer falls back when absent or invalid', () => {
+		expect(parsePositiveInteger('25', 10)).toBe(25);
+		for (const invalid of [undefined, '', '0', '-1', '2.5', 'abc']) {
+			expect(parsePositiveInteger(invalid, 10)).toBe(10);
+		}
+	});
+
+	test('POSTGRES_POOL_MAX defaults to 10 when absent or invalid', async () => {
+		const loadPoolMax = async (value) => {
+			vi.resetModules();
+			vi.stubEnv('POSTGRES_POOL_MAX', value);
+			const { default: env } = await import('../../../infra/env.js');
+			vi.unstubAllEnvs();
+			return env.POSTGRES_POOL_MAX;
+		};
+
+		expect(await loadPoolMax(undefined)).toBe(10);
+		expect(await loadPoolMax('zero')).toBe(10);
+		expect(await loadPoolMax('4')).toBe(4);
 	});
 
 	test('title match settings are bounded with defaults', async () => {

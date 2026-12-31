@@ -9,7 +9,7 @@ const MIGRATIONS_DIR = resolve('src', 'infra', 'migrations');
 const ALT_TITLES_MIGRATION = '1760800000000_add-alt-titles';
 
 async function migrate(direction, count) {
-	const dbClient = await database.getNewClient();
+	const dbClient = await database.checkoutClient();
 	try {
 		await migrationRunner({
 			dbClient,
@@ -20,7 +20,7 @@ async function migrate(direction, count) {
 			verbose: false,
 		});
 	} finally {
-		await dbClient.end();
+		dbClient.release(true);
 	}
 }
 

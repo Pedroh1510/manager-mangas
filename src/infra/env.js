@@ -41,6 +41,24 @@ export function parseImageConversionEnabled(value) {
 }
 
 /**
+ * Positive integer from the env, else `fallback`.
+ * @example parsePositiveInteger('0', 10) // 10
+ * @param {string | undefined} value
+ * @param {number} fallback
+ * @returns {number}
+ */
+export function parsePositiveInteger(value, fallback) {
+	const parsed = Number(value);
+	return Number.isInteger(parsed) && parsed >= 1 ? parsed : fallback;
+}
+
+const DEFAULT_POSTGRES_POOL_MAX = 10;
+CONFIG_ENV.POSTGRES_POOL_MAX = parsePositiveInteger(
+	process.env.POSTGRES_POOL_MAX,
+	DEFAULT_POSTGRES_POOL_MAX,
+);
+
+/**
  * Positive integer from the env, else every core but one (minimum 1), leaving
  * a core for the event loop, Redis and Postgres clients.
  * @example parseImageConversionConcurrency(undefined, 8) // 7
@@ -49,9 +67,7 @@ export function parseImageConversionEnabled(value) {
  * @returns {number}
  */
 export function parseImageConversionConcurrency(value, cores) {
-	const parsed = Number(value);
-	if (Number.isInteger(parsed) && parsed >= 1) return parsed;
-	return Math.max(1, cores - 1);
+	return parsePositiveInteger(value, Math.max(1, cores - 1));
 }
 
 CONFIG_ENV.IMAGE_CONVERSION_ENABLED = parseImageConversionEnabled(

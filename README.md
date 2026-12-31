@@ -51,6 +51,7 @@ URL_DOC=http://localhost:3001
 CONCURRENCY=1
 ENABLE_JOB=true
 # opcionais
+POSTGRES_POOL_MAX=10               # máximo de conexões abertas com o Postgres pelo processo; padrão: 10
 IMAGE_CONVERSION_ENABLED=true      # "false" grava as páginas no formato original, sem converter para webp
 IMAGE_CONVERSION_CONCURRENCY=3     # conversões simultâneas no processo; padrão: núcleos - 1 (mínimo 1)
 ```
