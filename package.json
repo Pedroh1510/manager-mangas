@@ -85,6 +85,15 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "parse5": "8.1.1"
+    "parse5": "8.1.1",
+    "archiver-utils": {
+      "glob": "^15.0.5"
+    },
+    "node-pg-migrate": {
+      "glob": "^15.0.5"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
