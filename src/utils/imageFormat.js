@@ -39,3 +39,19 @@ export function detectImageExtension(buffer) {
 	const signature = SIGNATURES.find(({ matches }) => matches(buffer));
 	return signature?.extension ?? FALLBACK_EXTENSION;
 }
+
+// Enough to get past a BOM and the blank lines some templates emit first.
+const MARKUP_SNIFF_BYTES = 256;
+
+/**
+ * True when the bytes are markup, not a raster image: a site answered with its
+ * HTML error page under an image URL. No raster format starts with "<".
+ * @example isMarkup(Buffer.from('<!DOCTYPE html>')) // true
+ * @param {Buffer} buffer
+ * @returns {boolean}
+ */
+export function isMarkup(buffer) {
+	// trimStart also drops the BOM (U+FEFF).
+	const start = buffer.toString('utf8', 0, MARKUP_SNIFF_BYTES).trimStart();
+	return start.startsWith('<');
+}

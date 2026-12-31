@@ -7,6 +7,7 @@ import { ExpressAdapter } from '@bull-board/express';
 import cors from 'cors';
 import { registerForTests } from './connectors/registry.js';
 import TestFixtureConnector from './connectors/testFixture/TestFixtureConnector.js';
+import database from './infra/database.js';
 import CONFIG_ENV from './infra/env.js';
 import { ValidationError } from './infra/errors.js';
 import { listenHttp } from './infra/httpServer.js';
@@ -90,6 +91,8 @@ function graceful(code) {
 				status = 1;
 			}
 			await logger.close();
+			// last, so jobs still running can use the database until the exit
+			await database.close();
 			process.exit(status);
 		});
 	};

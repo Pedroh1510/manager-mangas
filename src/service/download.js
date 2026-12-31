@@ -6,10 +6,11 @@ import AdmZip from 'adm-zip';
 import archiver from 'archiver';
 import { BadRequestError } from '../infra/errors.js';
 import logger from '../infra/logger.js';
+import { assertNotBlankChapter } from './blankChapter.js';
 import { createConcurrencyLimiter } from './concurrencyLimiter.js';
 import { withDomainSlot } from './domainConcurrency.js';
 import { PageNotFoundError, downloadImage } from './imageDownloader.js';
-import { convertImage } from './imageProcessor.js';
+import { convertImage, isBlankPage } from './imageProcessor.js';
 import {
 	PlaceholderChapterError,
 	assertNotPlaceholderChapter,
@@ -65,6 +66,13 @@ function stripExtension(fileName) {
 	return fileName.split('.').slice(0, -1).join('.');
 }
 
+// Judges the bytes that go into the .cbz, so the cleanup sweep over saved
+// files (blankChapterSweep.js) reaches the same verdict.
+async function countPage(image, state) {
+	state.totalPages++;
+	if (await isBlankPage(image)) state.blankPages++;
+}
+
 async function appendZipBundlePages(archive, imageZipBuffer, state) {
 	const imageZip = new AdmZip(imageZipBuffer);
 	const entries = imageZip
@@ -76,6 +84,7 @@ async function appendZipBundlePages(archive, imageZipBuffer, state) {
 	await Promise.all(
 		entries.map(async (entry) => {
 			const { imageFormatted, type } = await convertImage(entry.getData());
+			await countPage(imageFormatted, state);
 			if (state.aborted) return;
 			archive.append(imageFormatted, {
 				name: `${stripExtension(entry.name)}.${type}`,
@@ -105,6 +114,7 @@ async function appendPageToArchive({
 	} else {
 		state.pageHashes.push(hashPageBytes(image));
 		const { imageFormatted, type } = await convertImage(image);
+		await countPage(imageFormatted, state);
 		if (state.aborted) return;
 		archive.append(imageFormatted, { name: `${index + 1}.${type}` });
 	}
@@ -129,6 +139,22 @@ function createChapterArchive(chapterPath) {
 	});
 	archive.pipe(output);
 	return { archive, output, finished };
+}
+
+function assertChapterHasContent({ manga, chapter, state }) {
+	const { totalPages, blankPages, pageHashes } = state;
+	// Blank first: identical blank pages also look like a placeholder, but
+	// only a blank chapter gets blocked at its source.
+	assertNotBlankChapter({ manga, chapter, totalPages, blankPages });
+	assertNotPlaceholderChapter({ manga, chapter, hashes: pageHashes });
+	if (blankPages === 0) return;
+	logger.info({
+		event: 'chapter_blank_pages_kept',
+		manga,
+		chapter,
+		totalPages,
+		blankPages,
+	});
 }
 
 async function abortChapterDownload({
@@ -180,7 +206,12 @@ async function downloadChapter({
 	logger.info({ manga, chapter, status: 'inicio' });
 
 	const { archive, output, finished } = createChapterArchive(chapterPath);
-	const state = { aborted: false, pageHashes: [] };
+	const state = {
+		aborted: false,
+		pageHashes: [],
+		totalPages: 0,
+		blankPages: 0,
+	};
 	const runPageLimited = createConcurrencyLimiter(
 		MAX_PAGES_IN_FLIGHT_PER_CHAPTER,
 	);
@@ -201,7 +232,7 @@ async function downloadChapter({
 
 	try {
 		await Promise.all(tasks);
-		assertNotPlaceholderChapter({ manga, chapter, hashes: state.pageHashes });
+		assertChapterHasContent({ manga, chapter, state });
 	} catch (error) {
 		state.aborted = true;
 		for (const task of tasks) {

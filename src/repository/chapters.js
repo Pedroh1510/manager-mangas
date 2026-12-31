@@ -1,5 +1,6 @@
 import sql from 'sql-bricks-postgres';
 import database from '../infra/database.js';
+import { isUniqueViolation } from '../infra/pgErrors.js';
 
 async function insertChapter({
 	idManga,
@@ -22,9 +23,7 @@ async function insertChapter({
 				.toParams(),
 		)
 		.catch((error) => {
-			if (!error.message.includes('duplicate key')) {
-				throw error;
-			}
+			if (!isUniqueViolation(error)) throw error;
 		});
 	return result?.rows[0];
 }
@@ -146,6 +145,32 @@ async function listMissingDownloads({ idManga } = {}) {
 	return rows;
 }
 
+/**
+ * Every chapter of every manga with the link it came from.
+ * @example await listAllChapters() // [{ idChapter: 1, idManga: 9, idMangaConnector: 3, idPlugin: 'mangeek', title: 'M', volume: '84.0000' }]
+ * @returns {Promise<Array<{ idChapter: number, idManga: number, idMangaConnector: number, idPlugin: string, title: string, volume: string }>>}
+ */
+async function listAllChapters() {
+	const { rows } = await database.query(
+		sql
+			.select(
+				'c."idChapter"',
+				'c."idManga"',
+				'c."idMangaConnector"',
+				'c."volume"',
+				'mc."idPlugin"',
+				'm."title"',
+			)
+			.from('"chapters" c')
+			.join('"mangaConnectors" mc', {
+				'c."idMangaConnector"': sql('mc."idMangaConnector"'),
+			})
+			.join('"mangas" m', { 'c."idManga"': sql('m."idManga"') })
+			.toParams(),
+	);
+	return rows;
+}
+
 const ChaptersRepository = {
 	insertChapter,
 	listChaptersByManga,
@@ -155,5 +180,6 @@ const ChaptersRepository = {
 	markDownloaded,
 	updateChapterSource,
 	listMissingDownloads,
+	listAllChapters,
 };
 export default ChaptersRepository;

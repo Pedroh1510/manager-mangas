@@ -5,6 +5,7 @@ import {
 	ConflictError,
 	NotFoundError,
 } from '../../../infra/errors.js';
+import { BlankChapterError } from '../../../service/blankChapter.js';
 import { createChapterFixes } from '../../../service/chapterFixes.js';
 import FakeChapterFixesDeps from '../../fakes/FakeChapterFixesDeps.js';
 
@@ -247,6 +248,46 @@ describe('ChapterFixes.replaceSource', () => {
 		expect(deps.updated).toEqual([]);
 		expect(deps.fs.removed).toEqual(['/d/T/177.0000.cbz.replacing-u1']);
 		expect(deps.scanned).toEqual([]);
+	});
+
+	test('replaceSource blocks the chosen source and keeps the live chapter when it is blank', async () => {
+		const { deps, fixes } = buildReplace();
+		deps.downloadError = new BlankChapterError({
+			manga: 'T',
+			chapter: '177.0000',
+			totalPages: 5,
+			blankPages: 4,
+		});
+
+		await expect(fixes.replaceSource(replaceParams)).rejects.toMatchObject({
+			statusCode: 502,
+			message: expect.stringContaining('4 de 5'),
+		});
+
+		expect(deps.inserted).toEqual([
+			{
+				idMangaConnector: 31,
+				idChapterPlugin: '435999',
+				volume: '177.0000',
+				reason: 'capítulo vazio: 4 de 5 páginas vazias',
+			},
+		]);
+		expect(deps.deleted).toEqual([]);
+		expect(deps.updated).toEqual([]);
+		expect(deps.fs.removed).toEqual(['/d/T/177.0000.cbz.replacing-u1']);
+		expect(deps.log.warnings).toEqual([
+			{
+				event: 'chapter_blank_rejected',
+				idManga: 15,
+				idChapter: 1248700,
+				title: 'T',
+				volume: '177.0000',
+				idMangaConnector: 31,
+				idPlugin: 'nexustoons',
+				totalPages: 5,
+				blankPages: 4,
+			},
+		]);
 	});
 
 	test('replaceSource returns 409 when chapter id already stored in another row', async () => {

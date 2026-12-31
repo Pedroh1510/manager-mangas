@@ -584,8 +584,8 @@ mangasAdmController.delete(
 
 /**
  * @swagger
- * /mangas/adm/{idManga}/chapters/{idChapter}/pages:
- *   get:
+ * /mangas/adm/{idManga}/chapters/{idChapter}/redownload:
+ *   post:
  *     tags: [MangaAdm]
  *     description: Fetch a known chapter's pages from its connector and enqueue it for download
  *     parameters:
@@ -601,8 +601,8 @@ mangasAdmController.delete(
  *       200:
  *         description: OK
  */
-mangasAdmController.get(
-	'/:idManga/chapters/:idChapter/pages',
+mangasAdmController.post(
+	'/:idManga/chapters/:idChapter/redownload',
 	MangasAdmValidator.chapterParams,
 	async (req, res) => {
 		const idChapter = Number(req.params.idChapter);

@@ -1,7 +1,8 @@
 import { Queue, Worker } from 'bullmq';
 import { jobTelemetry, withJobMetrics } from '../../infra/telemetry/jobs.js';
+import { BlankChapterError } from '../blankChapter.js';
+import ChapterDownload from '../chapterDownload.js';
 import { PageNotFoundError } from '../imageDownloader.js';
-import MangaService from '../manga.js';
 import { PlaceholderChapterError } from '../placeholderChapter.js';
 import connection from './connection.js';
 import { RETRY_WITH_BACKOFF } from './retryPolicy.js';
@@ -33,8 +34,10 @@ function isPermanentChapterError(error) {
 export async function processDownloadJob(job) {
 	const { manga, chapter, pages, idChapter } = job.data;
 	try {
-		await MangaService.downloadMangas({ manga, chapter, pages, idChapter });
+		await ChapterDownload.downloadOrBlock({ manga, chapter, pages, idChapter });
 	} catch (error) {
+		// Already blocked at its source and logged: nothing left to retry.
+		if (error instanceof BlankChapterError) return;
 		// Retrying re-fetches the same pages; only a source fix can change them.
 		if (isPermanentChapterError(error)) {
 			job.discard();

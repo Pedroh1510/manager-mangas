@@ -6,6 +6,11 @@
   "allowlist": [
     // tinypool via vitest: fixed only in vitest 5 (major). Runs in CI with the workflow token, so it gets the short review. revisar até 2026-11-11
     "GHSA-5gmw-xhrv-c9v3",
-    "GHSA-85c8-ppgw-ccpr"
+    "GHSA-85c8-ppgw-ccpr",
+    // domutils 3.2.2 via cheerio 1.2.0 (latest): fixed only in domutils 4.1.0 (major), which breaks cheerio 1.2.0. Waiting for a new cheerio release.
+    // 42h4 (removeSubsets) is reachable through cheerio's .find() in src/connectors/htmlDocument.js, used only by BlitzToons and WiComix, both switched off on 2026-12-22. revisar até 2027-01-22
+    "GHSA-42h4-gpjh-8xhf",
+    // 67qx (getFeed) is not used by this project. revisar até 2027-01-22
+    "GHSA-67qx-9g9r-35qr"
   ]
 }

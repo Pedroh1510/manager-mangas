@@ -76,4 +76,21 @@ describe('readPageSources', () => {
 			'https://cdn.x/1.webp',
 		]);
 	});
+
+	test('rejects one inline image among real pages, truncating its value', () => {
+		const inline = `data:image/png;base64,${'A'.repeat(5000)}`;
+		const doc = parseHtmlDocument(
+			`<img class="page" src="https://cdn.x/1.webp"><img class="page" src="${inline}">`,
+		);
+		let message = '';
+
+		try {
+			readPageSources(doc, 'https://blitztoons.com');
+		} catch (error) {
+			message = error.message;
+		}
+
+		expect(message).toContain('page 2');
+		expect(message.length).toBeLessThan(250);
+	});
 });

@@ -51,6 +51,7 @@ URL_DOC=http://localhost:3001
 CONCURRENCY=1
 ENABLE_JOB=true
 # opcionais
+POSTGRES_POOL_MAX=10               # máximo de conexões abertas com o Postgres pelo processo; padrão: 10
 IMAGE_CONVERSION_ENABLED=true      # "false" grava as páginas no formato original, sem converter para webp
 IMAGE_CONVERSION_CONCURRENCY=3     # conversões simultâneas no processo; padrão: núcleos - 1 (mínimo 1)
 ```
@@ -125,7 +126,7 @@ npm run migrations:up
 | `GET` | `/mangas/adm/update-mangas/batch` | Atualização em lote por plugin (`?idPlugin=`) |
 | `GET` | `/mangas/adm/chapters` | Atualiza capítulos de um mangá (`?title=`) |
 | `DELETE` | `/mangas/adm/chapters` | Remove capítulos (`?title=&volume=`) |
-| `GET` | `/mangas/adm/chapters/pages` | Lista páginas e envia para fila de download |
+| `POST` | `/mangas/adm/:idManga/chapters/:idChapter/redownload` | Busca as páginas do capítulo na fonte e enfileira o download |
 | `GET` | `/mangas/adm/chapters/missing` | Lista capítulos faltantes de um mangá |
 
 Documentação completa disponível em `http://localhost:3001/api-docs` após iniciar o servidor.
@@ -170,6 +171,24 @@ docker build -t mangas .
 
 O arquivo `compose.prod.yml` pode ser usado para ambiente de produção.
 
+## Varredura de capítulos vazios
+
+Verifica todos os `.cbz` em `downloads/` com a mesma regra do download (ver "Capítulo vazio" em `GLOSSARY.md`). Rodar dentro do container, em `/app`:
+
+```bash
+# Só relatório: não altera nada
+docker exec <container> node src/scripts/sweepBlankChapters.js > relatorio.txt
+
+# Aplicar: bloqueia cada capítulo vazio no link de origem e apaga registro e arquivo
+docker exec <container> node src/scripts/sweepBlankChapters.js --apply > aplicado.txt
+```
+
+- O progresso sai em stderr (a cada 100 arquivos); cada achado sai em stdout assim que é encontrado, uma linha por arquivo, e os totais no fim. Os logs JSON também vão para stdout; `grep '^\['` separa os achados.
+- `[found]`: vazio, seria bloqueado. `[blocked]`: bloqueado agora. `[failed]`: o bloqueio falhou (código de saída 1; rodar de novo é seguro).
+- `[orphan]`: arquivo vazio sem capítulo correspondente no banco; nunca é alterado. `[unreadable]`: `.cbz` que não abre ou que passou de 60 s de leitura; nunca é alterado.
+- Página que na verdade é HTML (erro do site salvo como imagem) conta como página vazia e gera o log `page_not_image`.
+- `docker exec -e IMAGE_CONVERSION_CONCURRENCY=1 …` reduz o uso de CPU, com a varredura mais lenta.
+
 ## Estrutura do Projeto
 
 ```
@@ -179,6 +198,7 @@ src/
 │   └── queue/          # Filas BullMQ (por conector, background-tasks, download)
 ├── connectors/         # Conectores de fontes de mangá + registry
 ├── repository/         # Acesso ao banco de dados
+├── scripts/            # Comandos avulsos (varredura de capítulos vazios)
 ├── validators/         # Validação de entrada (Joi)
 ├── utils/              # Funções puras (parsing, cache de catálogo)
 ├── infra/

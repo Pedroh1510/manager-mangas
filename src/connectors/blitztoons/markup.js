@@ -1,5 +1,8 @@
 const OBRA_HREF = /^\/obra\/([^/?#]+)/;
 const CHAPTER_NUMBER = /^\d+$/;
+const INLINE_SOURCE = /^data:/i;
+// Inline images carry their whole content in the URL; keep errors readable.
+const MAX_SOURCE_IN_ERROR = 80;
 
 /**
  * Reads every series card of an `/obras` listing page; `slug` is undefined
@@ -57,7 +60,9 @@ export function isChapterNumber(dataNum) {
 }
 
 /**
- * Reads the reader page images as absolute URLs, in document order.
+ * Reads the reader page images as absolute URLs, in document order. Throws on
+ * inline images: since 2026-11 the site serves empty SVG placeholders there
+ * and fetches the real pages by script, so saving them yields blank chapters.
  * @example readPageSources(doc, 'https://blitztoons.com') // ['https://cdn.blitztoons.com/chapters/879/163/001.webp?v=1']
  * @param {{select: Function}} doc parsed page
  * @param {string} baseUrl
@@ -68,5 +73,13 @@ export function readPageSources(doc, baseUrl) {
 		.select('img.page')
 		.map((image) => image.attr('src'))
 		.filter(Boolean)
-		.map((src) => new URL(src, baseUrl).href);
+		.map((src, index) => toPageUrl(src, index, baseUrl));
+}
+
+function toPageUrl(src, index, baseUrl) {
+	const url = new URL(src, baseUrl).href;
+	if (!INLINE_SOURCE.test(url)) return url;
+	throw new Error(
+		`BlitzToons: page ${index + 1} has src "${url.slice(0, MAX_SOURCE_IN_ERROR)}", expected an http(s) image URL`,
+	);
 }

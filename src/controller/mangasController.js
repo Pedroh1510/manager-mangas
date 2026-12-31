@@ -1,5 +1,6 @@
 import express from 'express';
 import { ValidationError } from '../infra/errors.js';
+import ChapterDownload from '../service/chapterDownload.js';
 import ConnectorSwitch from '../service/connectorSwitch.js';
 import CoverService from '../service/covers/index.js';
 import MangaService from '../service/manga.js';
@@ -69,10 +70,12 @@ mangasController.get('/plugins', async (req, res) => {
  *     responses:
  *       200:
  *         description: Returns a list pages
+ *       502:
+ *         description: The source served a blank chapter; it was blocked, not saved
  */
 mangasController.get('/download', async (req, res) => {
 	const { manga, chapter, pages, idChapter } = req.query;
-	await MangaService.downloadMangas({ chapter, manga, pages, idChapter });
+	await ChapterDownload.downloadOrBlock({ chapter, manga, pages, idChapter });
 
 	res.status(200).send();
 });

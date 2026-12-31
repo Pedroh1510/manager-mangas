@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { rename, rm } from 'node:fs/promises';
 import { NotFoundError } from '../infra/errors.js';
+import logger from '../infra/logger.js';
 import BlockedChaptersRepository from '../repository/blockedChapters.js';
 import ChaptersRepository from '../repository/chapters.js';
 import ConnectorSwitchesRepository from '../repository/connectorSwitches.js';
@@ -88,5 +89,6 @@ const ChapterFixes = createChapterFixes({
 	chapterPath: (params) => Download.getPathMangaAndChapter(params).chapterPath,
 	randomId: randomUUID,
 	fs: { rename, rm },
+	log: logger,
 });
 export default ChapterFixes;

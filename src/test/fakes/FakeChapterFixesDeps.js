@@ -1,4 +1,5 @@
 import { ConflictError } from '../../infra/errors.js';
+import FakeLogger from './FakeLogger.js';
 
 /**
  * Records calls made by createChapterFixes. Build deps with `.asDeps()`.
@@ -24,6 +25,7 @@ export default class FakeChapterFixesDeps {
 	downloadGate = null;
 	updateError = null;
 	downloads = [];
+	log = new FakeLogger();
 	updated = [];
 	fs = { renamed: [], removed: [] };
 	#idsByPair = new Map();
@@ -91,6 +93,7 @@ export default class FakeChapterFixesDeps {
 			pluginAccess: { findPluginAccess: async () => this.access },
 			download: { downloadChapter: (params) => this.#download(params) },
 			chapterPath: ({ title, volume }) => `/d/${title}/${volume}.cbz`,
+			log: this.log,
 			randomId: () => 'u1',
 			fs: {
 				rename: async (from, to) => this.fs.renamed.push({ from, to }),

@@ -13,38 +13,28 @@ const defaultMigrationsOptions = {
 	migrationsTable: 'pgmigrations',
 	verbose: false,
 };
-async function dryRun() {
-	let dbClient;
-	try {
-		dbClient = await database.getNewClient();
 
-		const migrations = await migrationRunner({
+async function runMigrations({ dryRun: isDryRun }) {
+	const dbClient = await database.checkoutClient();
+	try {
+		return await migrationRunner({
 			...defaultMigrationsOptions,
 			dbClient,
-			dryRun: true,
+			dryRun: isDryRun,
 		});
-		await dbClient.end();
-		return migrations;
-	} catch (error) {
-		await dbClient?.end();
-		throw error;
+	} finally {
+		// The runner takes a session advisory lock and only warns when the unlock
+		// fails; dropping the connection keeps that lock out of the pool.
+		dbClient.release(true);
 	}
 }
+
+async function dryRun() {
+	return runMigrations({ dryRun: true });
+}
+
 async function run() {
-	let dbClient;
-	try {
-		dbClient = await database.getNewClient();
-		const migrations = await migrationRunner({
-			...defaultMigrationsOptions,
-			dbClient,
-			dryRun: false,
-		});
-		await dbClient.end();
-		return migrations;
-	} catch (error) {
-		await dbClient?.end();
-		throw error;
-	}
+	return runMigrations({ dryRun: false });
 }
 
 const MigrationsService = {
