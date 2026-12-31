@@ -10,3 +10,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Weekly npm updates: minor/patch in one grouped PR, majors stay separate.
+  # cooldown mirrors min-release-age=7 from .npmrc.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
