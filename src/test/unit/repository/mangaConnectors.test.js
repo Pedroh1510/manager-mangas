@@ -8,6 +8,7 @@ vi.mock('../../../infra/database.js', () => ({
 
 describe('MangaConnectorsRepository', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

@@ -50,6 +50,7 @@ const { BlankChapterError } = await import('../../../service/blankChapter.js');
 
 describe('Download.downloadChapter', () => {
 	afterEach(async () => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 		downloadImage.mockReset();
 		convertImage.mockReset();
@@ -377,6 +378,7 @@ describe('Download.downloadChapter', () => {
 
 describe('Download.deleteChapterFile', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

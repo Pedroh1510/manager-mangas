@@ -1,4 +1,4 @@
-import { Queue, Worker } from 'bullmq';
+import { Queue, UnrecoverableError, Worker } from 'bullmq';
 import { jobTelemetry, withJobMetrics } from '../../infra/telemetry/jobs.js';
 import { BlankChapterError } from '../blankChapter.js';
 import ChapterDownload from '../chapterDownload.js';
@@ -40,7 +40,10 @@ export async function processDownloadJob(job) {
 		if (error instanceof BlankChapterError) return;
 		// Retrying re-fetches the same pages; only a source fix can change them.
 		if (isPermanentChapterError(error)) {
-			job.discard();
+			// UnrecoverableError only takes a message, so the cause is set by hand.
+			throw Object.assign(new UnrecoverableError(error.message), {
+				cause: error,
+			});
 		}
 		throw error;
 	}

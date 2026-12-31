@@ -188,4 +188,12 @@ describe('bullmq tracing', () => {
 		expect(trace.getSpan(consumer.setSpanOnContext(ctx))).toBeDefined();
 		consumer.end();
 	});
+
+	test('job spans keep the app name as their tracer', () => {
+		const span = jobs.jobTelemetry.tracer.startSpan('add download', {});
+		const ctx = span.setSpanOnContext(ROOT_CONTEXT);
+		span.end();
+
+		expect(trace.getSpan(ctx).instrumentationScope.name).toBe('manager-mangas');
+	});
 });

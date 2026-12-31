@@ -10,6 +10,7 @@ vi.mock('node:fs/promises');
 
 describe('mangaCatalog', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

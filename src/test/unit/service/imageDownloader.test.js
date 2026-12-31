@@ -13,6 +13,7 @@ const logger = (await import('../../../infra/logger.js')).default;
 
 describe('downloadImage', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 		axiosMock.mockReset();
 	});

@@ -49,7 +49,7 @@ vi.mock('../../../service/queue/connectorQueue.js', async (importOriginal) => ({
 }));
 
 describe('MangaAdminService', () => {
-	// restoreAllMocks also drops the mock's implementation after each test.
+	// resetAllMocks also drops the mock's implementation after each test.
 	beforeEach(() => {
 		vi.mocked(AltTitlesService.mergeFromLink).mockResolvedValue(undefined);
 		vi.spyOn(ConnectorSwitch, 'isConnectorEnabled').mockResolvedValue(true);
@@ -61,6 +61,7 @@ describe('MangaAdminService', () => {
 	});
 
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

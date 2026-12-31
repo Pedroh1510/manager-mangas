@@ -3,10 +3,10 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 const upsertJobSchedulerMock = vi.fn();
 const queueAddMock = vi.fn();
 vi.mock('bullmq', () => ({
-	Queue: vi.fn().mockImplementation(() => ({
-		add: queueAddMock,
-		upsertJobScheduler: upsertJobSchedulerMock,
-	})),
+	Queue: class {
+		add = queueAddMock;
+		upsertJobScheduler = upsertJobSchedulerMock;
+	},
 	Worker: vi.fn(),
 }));
 vi.mock('../../../../service/mangaAdmin.js', () => ({
@@ -54,6 +54,7 @@ function backgroundProcessor() {
 
 describe('backgroundQueue Kavita cleanup wiring', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 		upsertJobSchedulerMock.mockReset();
 		queueAddMock.mockReset();
