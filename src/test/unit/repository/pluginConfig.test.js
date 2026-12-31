@@ -8,6 +8,7 @@ vi.mock('../../../infra/database.js', () => ({
 
 describe('PluginConfigRepository.findPluginAccess', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

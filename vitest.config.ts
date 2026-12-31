@@ -13,11 +13,6 @@ export default defineConfig({
 		},
 		testTimeout: 500000,
 		pool: 'threads',
-		poolOptions: {
-			threads: {
-				maxThreads: 1,
-				minThreads: 1
-			}
-		}
+		maxWorkers: 1
 	}
 });

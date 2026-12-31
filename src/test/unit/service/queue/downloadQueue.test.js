@@ -31,6 +31,7 @@ const ChapterDownload = (await import('../../../../service/chapterDownload.js'))
 
 describe('processDownloadJob', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

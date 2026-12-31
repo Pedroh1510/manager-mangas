@@ -8,6 +8,7 @@ vi.mock('../../../infra/database.js', () => ({
 
 describe('ChaptersRepository.updateChapterSource', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 
@@ -57,6 +58,7 @@ describe('ChaptersRepository.insertChapter', () => {
 	};
 
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 

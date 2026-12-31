@@ -55,6 +55,7 @@ const downloadedAt = new Date('2026-01-01');
 
 describe('KavitaCleanupService.cleanupReadChapters', () => {
 	afterEach(() => {
+		vi.resetAllMocks();
 		vi.restoreAllMocks();
 	});
 
