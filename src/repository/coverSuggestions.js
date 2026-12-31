@@ -3,6 +3,8 @@ import database from '../infra/database.js';
 const SUGGESTION_COLUMNS = `s."idCoverSuggestion" AS "idSuggestion", s."idManga", m."title",
 	s."idPlugin", s."idMangaPlugin", s."titlePlugin", s."band", s."origin", s."status",
 	greatest(s."dSimilarity", s."pSimilarity") AS "score", s."titleSimilarity",
+	s."coverReferenceType", s."coverReferenceIdPlugin", s."coverReferenceIdMangaPlugin",
+	s."referenceTitle", s."matchedTitle",
 	other."idManga" AS "conflictIdManga", otherManga."title" AS "conflictTitle"`;
 
 // A suggestion is a conflict while its item is linked to another manga; the
@@ -35,7 +37,7 @@ async function listMangasMissingConnectors({ connectorIds }) {
 /**
  * Swaps the pending suggestions of a manga for `suggestions` in one
  * transaction; decided pairs are left as they are.
- * @example await replacePending({ idManga: 7, suggestions: [{ idPlugin, idMangaPlugin, titlePlugin, dSimilarity, pSimilarity, titleSimilarity, band, origin }] })
+ * @example await replacePending({ idManga: 7, suggestions: [{ idPlugin, idMangaPlugin, titlePlugin, dSimilarity, pSimilarity, titleSimilarity, band, origin, coverReferenceType, coverReferenceIdPlugin, coverReferenceIdMangaPlugin, referenceTitle, matchedTitle }] })
  */
 async function replacePending({ idManga, suggestions }) {
 	const client = await database.checkoutClient();
@@ -49,8 +51,9 @@ async function replacePending({ idManga, suggestions }) {
 		for (const suggestion of suggestions) {
 			await client.query({
 				text: `INSERT INTO "coverSuggestions"
-						("idManga", "idPlugin", "idMangaPlugin", "titlePlugin", "dSimilarity", "pSimilarity", "titleSimilarity", "band", "origin")
-					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+						("idManga", "idPlugin", "idMangaPlugin", "titlePlugin", "dSimilarity", "pSimilarity", "titleSimilarity", "band", "origin",
+						"coverReferenceType", "coverReferenceIdPlugin", "coverReferenceIdMangaPlugin", "referenceTitle", "matchedTitle")
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 					ON CONFLICT ("idManga", "idPlugin", "idMangaPlugin") DO NOTHING`,
 				values: [
 					idManga,
@@ -62,6 +65,11 @@ async function replacePending({ idManga, suggestions }) {
 					suggestion.titleSimilarity,
 					suggestion.band,
 					suggestion.origin,
+					suggestion.coverReferenceType,
+					suggestion.coverReferenceIdPlugin,
+					suggestion.coverReferenceIdMangaPlugin,
+					suggestion.referenceTitle,
+					suggestion.matchedTitle,
 				],
 			});
 		}

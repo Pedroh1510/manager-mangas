@@ -21,7 +21,11 @@ export default coverSuggestionsAdmController;
  *         enum: [pending, accepted, dismissed]
  *     responses:
  *       200:
- *         description: Returns { suggestions, conflicts }
+ *         description: >-
+ *           Returns { suggestions, conflicts }. coverReferenceType tells which cover matched:
+ *           "link" (the one of coverReferenceIdPlugin + coverReferenceIdMangaPlugin), "manga" (the
+ *           manga's own cover) or null (title-only, or matched before references were recorded).
+ *           referenceTitle and matchedTitle are the winning pair behind titleSimilarity, or null
  *       400:
  *         description: Invalid status
  */
