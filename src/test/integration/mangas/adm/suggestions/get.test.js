@@ -67,6 +67,11 @@ describe('GET /mangas/adm/suggestions', () => {
 			band: 'strong',
 			origin: 'cover',
 			titleSimilarity: 0,
+			coverReferenceType: null,
+			coverReferenceIdPlugin: null,
+			coverReferenceIdMangaPlugin: null,
+			referenceTitle: null,
+			matchedTitle: null,
 		});
 		expect(body.conflicts).toEqual([
 			expect.objectContaining({
@@ -112,6 +117,31 @@ describe('GET /mangas/adm/suggestions', () => {
 			[byCover, 'cover', expect.closeTo(0.85, 5)],
 			[titleOnly, 'title', null],
 			[titleOnlyWeaker, 'title', null],
+		]);
+	});
+
+	test('exposes the winning reference of suggestions and conflicts', async () => {
+		const idManga = await seedManga('Reference manga');
+		const owner = await seedManga('Reference owner');
+		await seedLink(owner, 'nexustoons', 'owned');
+		const reference = {
+			coverReferenceType: 'link',
+			coverReferenceIdPlugin: 'mangeek',
+			coverReferenceIdMangaPlugin: 'ref',
+			referenceTitle: 'Caçador',
+			matchedTitle: 'cacador',
+		};
+		await seedSuggestion(idManga, 'nexustoons', 'free', reference);
+		await seedSuggestion(idManga, 'nexustoons', 'owned', reference);
+
+		const { body } = await call('GET', '/mangas/adm/suggestions');
+
+		const ofManga = (list) => list.filter((s) => s.idManga === idManga);
+		expect(ofManga(body.suggestions)).toEqual([
+			expect.objectContaining({ idMangaPlugin: 'free', ...reference }),
+		]);
+		expect(ofManga(body.conflicts)).toEqual([
+			expect.objectContaining({ idMangaPlugin: 'owned', ...reference }),
 		]);
 	});
 

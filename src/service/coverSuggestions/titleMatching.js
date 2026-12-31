@@ -1,3 +1,4 @@
+import { NO_COVER_REFERENCE } from './coverReference.js';
 import { gramSimilarity, normalizeTitle, trigrams } from './titleSimilarity.js';
 
 // A shorter title matches too many works to open a suggestion on its own
@@ -14,16 +15,20 @@ function isLongTitle(title) {
 }
 
 /**
- * Title forms compared by trigram: the set once, plus whether the title is
- * long enough to open a title-only suggestion.
- * @example toTitleForms(['Upando Sozinho']) // [{ grams: Set {...}, long: true }]
+ * Title forms compared by trigram: the original text, its set once, and
+ * whether the title is long enough to open a title-only suggestion.
+ * @example toTitleForms(['Upando Sozinho']) // [{ title: 'Upando Sozinho', grams: Set {...}, long: true }]
  * @param {string[]} titles
- * @returns {{grams: Set<string>, long: boolean}[]}
+ * @returns {{title: string, grams: Set<string>, long: boolean}[]}
  */
 export function toTitleForms(titles) {
 	return titles
 		.filter(Boolean)
-		.map((title) => ({ grams: trigrams(title), long: isLongTitle(title) }));
+		.map((title) => ({
+			title,
+			grams: trigrams(title),
+			long: isLongTitle(title),
+		}));
 }
 
 /**
@@ -38,30 +43,45 @@ export function buildTitleIndex(catalog) {
 	}));
 }
 
+// Titles that share nothing have no winning pair.
+export const NO_TITLE_MATCH = Object.freeze({
+	titleSimilarity: 0,
+	referenceTitle: null,
+	matchedTitle: null,
+});
+
 /**
- * Best trigram similarity between any of `candidate` and `references`;
+ * Best trigram similarity between any of `candidate` and `references`, with
+ * the original text of the pair that gave it (the first one on a tie);
  * `longOnly` skips every pair with a short side.
- * @example bestFormSimilarity(toTitleForms(['A b']), toTitleForms(['A b'])) // 1
+ * @example bestTitleMatch(toTitleForms(['a B']), toTitleForms(['A b'])) // { titleSimilarity: 1, referenceTitle: 'A b', matchedTitle: 'a B' }
  */
-export function bestFormSimilarity(candidate, references, longOnly = false) {
-	let best = 0;
+export function bestTitleMatch(candidate, references, longOnly = false) {
+	let best = NO_TITLE_MATCH;
 	for (const item of candidate) {
 		for (const reference of references) {
 			if (longOnly && !(item.long && reference.long)) continue;
-			best = Math.max(best, gramSimilarity(item.grams, reference.grams));
+			const titleSimilarity = gramSimilarity(item.grams, reference.grams);
+			if (titleSimilarity <= best.titleSimilarity) continue;
+			best = {
+				titleSimilarity,
+				referenceTitle: reference.title,
+				matchedTitle: item.title,
+			};
 		}
 	}
 	return best;
 }
 
-function toTitleSuggestion(idPlugin, entry, titleSimilarity) {
+function toTitleSuggestion(idPlugin, entry, titleMatch) {
 	return {
 		idPlugin,
 		idMangaPlugin: entry.idMangaPlugin,
 		titlePlugin: entry.title,
 		dSimilarity: null,
 		pSimilarity: null,
-		titleSimilarity,
+		...titleMatch,
+		...NO_COVER_REFERENCE,
 		score: null,
 		band: 'possible',
 		origin: 'title',
@@ -85,12 +105,10 @@ export function selectTitleSuggestions({
 		.filter((entry) => !skipIds.has(entry.idMangaPlugin))
 		.map((entry) => ({
 			entry,
-			similarity: bestFormSimilarity(entry.forms, references, true),
+			match: bestTitleMatch(entry.forms, references, true),
 		}))
-		.filter(({ similarity }) => similarity >= config.titleEntry)
-		.toSorted((a, b) => b.similarity - a.similarity)
+		.filter(({ match }) => match.titleSimilarity >= config.titleEntry)
+		.toSorted((a, b) => b.match.titleSimilarity - a.match.titleSimilarity)
 		.slice(0, config.titleTopN)
-		.map(({ entry, similarity }) =>
-			toTitleSuggestion(idPlugin, entry, similarity),
-		);
+		.map(({ entry, match }) => toTitleSuggestion(idPlugin, entry, match));
 }

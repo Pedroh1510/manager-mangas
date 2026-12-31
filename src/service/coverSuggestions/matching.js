@@ -1,6 +1,12 @@
+import {
+	bestCoverReference,
+	linkReferences,
+	mangaCoverReference,
+} from './coverReference.js';
 import { maxDistanceFor, similarity } from './hashing.js';
 import {
-	bestFormSimilarity,
+	NO_TITLE_MATCH,
+	bestTitleMatch,
 	buildTitleIndex,
 	selectTitleSuggestions,
 	toTitleForms,
@@ -90,9 +96,9 @@ export function createMatcher({
 		const indexed = await hashes.listHashedItems(
 			links.map(({ idPlugin, idMangaPlugin }) => ({ idPlugin, idMangaPlugin })),
 		);
-		if (indexed.length) return indexed;
+		if (indexed.length) return linkReferences(links, indexed);
 		const localCover = await readLocalCover(idManga);
-		return localCover ? [await hashImage(localCover)] : [];
+		return localCover ? [mangaCoverReference(await hashImage(localCover))] : [];
 	}
 
 	async function loadContext(idPlugin) {
@@ -132,9 +138,10 @@ export function createMatcher({
 				titlePlugin: entry?.title ?? row.idMangaPlugin,
 				dSimilarity: bestAgainst(references, 'dHash', row.dHash),
 				pSimilarity: bestAgainst(references, 'pHash', row.pHash),
-				titleSimilarity: entry
-					? bestFormSimilarity(entry.forms, referenceForms)
-					: 0,
+				...bestCoverReference(references, row),
+				...(entry
+					? bestTitleMatch(entry.forms, referenceForms)
+					: NO_TITLE_MATCH),
 				conflict: row.linkedIdManga !== null && row.linkedIdManga !== undefined,
 			};
 		});
