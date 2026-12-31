@@ -38,7 +38,8 @@ async function listMangasMissingConnectors({ connectorIds }) {
  * @example await replacePending({ idManga: 7, suggestions: [{ idPlugin, idMangaPlugin, titlePlugin, dSimilarity, pSimilarity, titleSimilarity, band, origin }] })
  */
 async function replacePending({ idManga, suggestions }) {
-	const client = await database.getNewClient();
+	const client = await database.checkoutClient();
+	let failure;
 	try {
 		await client.query('BEGIN');
 		await client.query({
@@ -66,10 +67,12 @@ async function replacePending({ idManga, suggestions }) {
 		}
 		await client.query('COMMIT');
 	} catch (error) {
+		failure = error;
 		await client.query('ROLLBACK');
 		throw error;
 	} finally {
-		await client.end();
+		// a client released with an error is discarded, not reused
+		client.release(failure);
 	}
 }
 

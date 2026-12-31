@@ -1,5 +1,6 @@
 import sql from 'sql-bricks-postgres';
 import database from '../infra/database.js';
+import { isUniqueViolation } from '../infra/pgErrors.js';
 
 async function insertChapter({
 	idManga,
@@ -22,9 +23,7 @@ async function insertChapter({
 				.toParams(),
 		)
 		.catch((error) => {
-			if (!error.message.includes('duplicate key')) {
-				throw error;
-			}
+			if (!isUniqueViolation(error)) throw error;
 		});
 	return result?.rows[0];
 }

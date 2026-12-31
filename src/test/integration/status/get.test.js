@@ -13,6 +13,6 @@ describe('GET /status', () => {
 		const body = await response.json();
 		expect(body.version).toContain('16.');
 		expect(body.maxConnections).toEqual(100);
-		expect(body.openedConnections).to.above(1);
+		expect(body.openedConnections).toBeGreaterThanOrEqual(1);
 	});
 });
