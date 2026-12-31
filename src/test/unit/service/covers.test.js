@@ -316,6 +316,42 @@ describe('cover service: catalog covers', () => {
 	});
 });
 
+describe('cover service: cached catalog covers', () => {
+	test('serves the stored cover without reading the catalog or fetching', async () => {
+		const { service, fetcher, catalogReads } = arrangeService({
+			files: { [paths.catalogCover('mangeek', '1')]: COVER },
+			catalogs: { mangeek: mangeekCatalog },
+			responses: { 'https://h/a.jpg': OTHER_COVER },
+		});
+
+		expect(await service.getCachedCatalogCover(catalogKey)).toEqual(COVER);
+		expect(catalogReads).toEqual([]);
+		expect(fetcher.calls).toEqual([]);
+	});
+
+	test('returns null without fetching when no cover is stored', async () => {
+		const { service, store, fetcher } = arrangeService({
+			catalogs: { mangeek: mangeekCatalog },
+			responses: { 'https://h/a.jpg': COVER },
+		});
+
+		expect(await service.getCachedCatalogCover(catalogKey)).toBeNull();
+		expect(fetcher.calls).toEqual([]);
+		expect(store.writes).toEqual([]);
+	});
+
+	test('a miss does not block the download once the connector is back on', async () => {
+		const { service } = arrangeService({
+			catalogs: { mangeek: mangeekCatalog },
+			responses: { 'https://h/a.jpg': COVER },
+		});
+
+		await service.getCachedCatalogCover(catalogKey);
+
+		expect(await service.getCatalogCover(catalogKey)).toEqual(COVER);
+	});
+});
+
 describe('cover service: local covers', () => {
 	const localPath = paths.localCover(7);
 	const connector = (idMangaConnector, idPlugin, isActive = true) => ({

@@ -13,7 +13,7 @@ Integração com um site-fonte de mangás (ex.: wicomix, mangeek).
 _Avoid_: plugin, engine
 
 **Conector desligado**:
-Conector posto fora de uso para todos os mangás de uma vez; nada o consulta enquanto estiver assim, e religá-lo devolve cada link ao estado que tinha.
+Conector posto fora de uso para todos os mangás de uma vez; nada o consulta enquanto estiver assim, e religá-lo devolve cada link ao estado que tinha. Suas capas já guardadas continuam visíveis, sem nenhum pedido ao site.
 _Avoid_: conector inativo, link inativo
 
 **Link de conector**:
