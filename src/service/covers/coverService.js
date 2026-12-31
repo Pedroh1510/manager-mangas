@@ -87,6 +87,11 @@ export function createCoverService({
 		return cover;
 	}
 
+	// For a disabled connector: disk only, so its site is never asked.
+	function getCachedCatalogCover({ pluginId, idMangaPlugin }) {
+		return store.read(paths.catalogCover(pluginId, idMangaPlugin));
+	}
+
 	async function firstConnectorCover(idManga) {
 		const connectors = oldestActiveFirst(
 			await listConnectorsByManga({ idManga }),
@@ -135,6 +140,7 @@ export function createCoverService({
 
 	return {
 		getCatalogCover,
+		getCachedCatalogCover,
 		getLocalCover,
 		refreshLocalCover,
 		dropStaleCatalogCovers,

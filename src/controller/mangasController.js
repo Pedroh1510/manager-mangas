@@ -141,7 +141,7 @@ mangasController.get('/:pluginId/manga', async (req, res) => {
  * /mangas/{idPlugin}/cover/{idMangaPlugin}:
  *   get:
  *     tags: [Manga]
- *     description: cover of a catalog item, as a WebP at most 300px wide
+ *     description: cover of a catalog item, as a WebP at most 300px wide; a disabled connector serves only covers already stored
  *     parameters:
  *       - name: idPlugin
  *         in: path
@@ -157,7 +157,7 @@ mangasController.get('/:pluginId/manga', async (req, res) => {
  *       400:
  *         description: Unknown plugin
  *       404:
- *         description: No cover for this item
+ *         description: No cover for this item, or none stored while its connector is disabled
  */
 mangasController.get('/:pluginId/cover/:idMangaPlugin', async (req, res) => {
 	const { pluginId, idMangaPlugin } = req.params;
@@ -167,8 +167,11 @@ mangasController.get('/:pluginId/cover/:idMangaPlugin', async (req, res) => {
 			action: 'Change plugin id',
 		});
 	}
-	await ConnectorSwitch.assertConnectorEnabled(pluginId);
-	const cover = await CoverService.getCatalogCover({ pluginId, idMangaPlugin });
+	const key = { pluginId, idMangaPlugin };
+	const isEnabled = await ConnectorSwitch.isConnectorEnabled(pluginId);
+	const cover = isEnabled
+		? await CoverService.getCatalogCover(key)
+		: await CoverService.getCachedCatalogCover(key);
 	sendCover(res, cover);
 });
 
