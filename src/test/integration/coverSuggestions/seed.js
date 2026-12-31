@@ -54,12 +54,18 @@ export async function seedSuggestion(
 		band: 'strong',
 		status: 'pending',
 		origin: 'cover',
+		coverReferenceType: null,
+		coverReferenceIdPlugin: null,
+		coverReferenceIdMangaPlugin: null,
+		referenceTitle: null,
+		matchedTitle: null,
 		...overrides,
 	};
 	const { rows } = await database.query({
 		text: `INSERT INTO "coverSuggestions"
-				("idManga", "idPlugin", "idMangaPlugin", "titlePlugin", "dSimilarity", "pSimilarity", "titleSimilarity", "band", "status", "origin")
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING "idCoverSuggestion"`,
+				("idManga", "idPlugin", "idMangaPlugin", "titlePlugin", "dSimilarity", "pSimilarity", "titleSimilarity", "band", "status", "origin",
+				"coverReferenceType", "coverReferenceIdPlugin", "coverReferenceIdMangaPlugin", "referenceTitle", "matchedTitle")
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING "idCoverSuggestion"`,
 		values: [
 			idManga,
 			idPlugin,
@@ -71,6 +77,11 @@ export async function seedSuggestion(
 			values.band,
 			values.status,
 			values.origin,
+			values.coverReferenceType,
+			values.coverReferenceIdPlugin,
+			values.coverReferenceIdMangaPlugin,
+			values.referenceTitle,
+			values.matchedTitle,
 		],
 	});
 	return rows[0].idCoverSuggestion;

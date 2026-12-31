@@ -385,6 +385,11 @@ describe('title matching', () => {
 				band: 'possible',
 				origin: 'title',
 				conflict: false,
+				coverReferenceType: null,
+				coverReferenceIdPlugin: null,
+				coverReferenceIdMangaPlugin: null,
+				referenceTitle: pair[1],
+				matchedTitle: pair[0],
 			},
 		]);
 		expect(await run({ entry: exact + 0.01 })).toEqual([]);
@@ -480,5 +485,167 @@ describe('title matching', () => {
 
 		expect(catalogReads.toSorted()).toEqual(['mangeek', 'nexustoons']);
 		expect(suggestions.pending.get(3)).toHaveLength(1);
+	});
+});
+
+describe('winning reference', () => {
+	const linkOf = (idPlugin, idMangaPlugin) => ({
+		...link(idMangaPlugin),
+		idPlugin,
+	});
+	const coverReference = (idPlugin, idMangaPlugin) => ({
+		coverReferenceType: 'link',
+		coverReferenceIdPlugin: idPlugin,
+		coverReferenceIdMangaPlugin: idMangaPlugin,
+	});
+
+	async function matchOne({ title = 'Manga', altTitles = [], ...arrange }) {
+		const { matcher, suggestions } = arrangeMatcher({
+			connectorIds: ['nexustoons'],
+			...arrange,
+		});
+		await matcher.matchManga({ idManga: 7, title, altTitles });
+		const pending = suggestions.pending.get(7);
+		expect(pending).toHaveLength(1);
+		return pending[0];
+	}
+
+	test('records the link whose cover scored highest', async () => {
+		const suggestion = await matchOne({
+			links: [linkOf('mangeek', 'far'), linkOf('wicomix', 'near')],
+			rows: [
+				row('mangeek', 'far', 8),
+				row('wicomix', 'near', 2),
+				row('nexustoons', 'n1', 0),
+			],
+		});
+
+		expect(suggestion).toMatchObject(coverReference('wicomix', 'near'));
+	});
+
+	test('compares each reference by the better of its two hashes', async () => {
+		// "even" is ahead on dHash, but "sharp" has the best single score.
+		const suggestion = await matchOne({
+			links: [linkOf('mangeek', 'even'), linkOf('wicomix', 'sharp')],
+			rows: [
+				row('mangeek', 'even', 4, 4),
+				row('wicomix', 'sharp', 20, 1),
+				row('nexustoons', 'n1', 0),
+			],
+		});
+
+		expect(suggestion).toMatchObject(coverReference('wicomix', 'sharp'));
+	});
+
+	test('a tie goes to the first link, whatever order the index returns', async () => {
+		const { matcher, suggestions, hashes } = arrangeMatcher({
+			links: [linkOf('Mangeek', 'first'), linkOf('wicomix', 'second')],
+			rows: [row('nexustoons', 'n1', 0)],
+			connectorIds: ['nexustoons'],
+		});
+		// Postgres joins ignoring the case of idPlugin and keeps no order.
+		hashes.listHashedItems = async () => [
+			row('wicomix', 'second', 0),
+			row('mangeek', 'first', 0),
+		];
+
+		await matcher.matchManga({ idManga: 7, title: 'Manga' });
+
+		expect(suggestions.pending.get(7)[0]).toMatchObject(
+			coverReference('Mangeek', 'first'),
+		);
+	});
+
+	test('marks the local cover of the manga as the reference', async () => {
+		const suggestion = await matchOne({
+			links: [linkOf('mangeek', 'unhashed')],
+			rows: [row('nexustoons', 'n1', 0)],
+			localCover: Buffer.from('local'),
+		});
+
+		expect(suggestion).toMatchObject({
+			coverReferenceType: 'manga',
+			coverReferenceIdPlugin: null,
+			coverReferenceIdMangaPlugin: null,
+		});
+	});
+
+	test('records the original text of the winning title pair', async () => {
+		const suggestion = await matchOne({
+			title: 'Na Honjaman',
+			altTitles: ['Caçador Suicida: Rank-SSS'],
+			links: [linkOf('mangeek', 'm1')],
+			rows: [row('mangeek', 'm1', 0), row('nexustoons', 'n1', 0)],
+			catalogs: {
+				nexustoons: [
+					{ id: 'n1', title: 'Outra', altTitles: ['CACADOR suicida rank SSS'] },
+				],
+			},
+		});
+
+		expect(suggestion).toMatchObject({
+			titleSimilarity: 1,
+			referenceTitle: 'Caçador Suicida: Rank-SSS',
+			matchedTitle: 'CACADOR suicida rank SSS',
+		});
+	});
+
+	test('a title tie keeps the first pair', async () => {
+		const suggestion = await matchOne({
+			title: 'Upando Sozinho',
+			altTitles: ['UPANDO SOZINHO'],
+			links: [],
+			rows: [],
+			catalogs: {
+				nexustoons: [
+					{ id: 'n1', title: 'Upando sozinho', altTitles: ['upando sozinho!'] },
+				],
+			},
+		});
+
+		expect(suggestion).toMatchObject({
+			origin: 'title',
+			referenceTitle: 'Upando Sozinho',
+			matchedTitle: 'Upando sozinho',
+		});
+	});
+
+	test('a title-only suggestion never records a short title pair', async () => {
+		// "Reborn" matches exactly, but only the long pair may open a suggestion.
+		const suggestion = await matchOne({
+			title: 'Reborn',
+			altTitles: ['Upando Sozinho'],
+			links: [],
+			rows: [],
+			catalogs: {
+				nexustoons: [
+					{ id: 'n1', title: 'Reborn', altTitles: ['Upando Sozinho'] },
+				],
+			},
+		});
+
+		expect(suggestion).toMatchObject({
+			referenceTitle: 'Upando Sozinho',
+			matchedTitle: 'Upando Sozinho',
+		});
+	});
+
+	test('records no title pair when nothing in the titles matches', async () => {
+		const rows = [row('mangeek', 'm1', 0), row('nexustoons', 'n1', 0)];
+		const links = [linkOf('mangeek', 'm1')];
+		const noPair = {
+			titleSimilarity: 0,
+			referenceTitle: null,
+			matchedTitle: null,
+		};
+
+		expect(await matchOne({ links, rows })).toMatchObject(noPair);
+		expect(
+			await matchOne({
+				links,
+				rows,
+				catalogs: { nexustoons: [{ id: 'n1', title: 'Xyz' }] },
+			}),
+		).toMatchObject(noPair);
 	});
 });

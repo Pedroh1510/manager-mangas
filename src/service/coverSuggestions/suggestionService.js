@@ -12,6 +12,11 @@ function toSuggestion(row) {
 		band: row.band,
 		origin: row.origin,
 		titleSimilarity: row.titleSimilarity,
+		coverReferenceType: row.coverReferenceType,
+		coverReferenceIdPlugin: row.coverReferenceIdPlugin,
+		coverReferenceIdMangaPlugin: row.coverReferenceIdMangaPlugin,
+		referenceTitle: row.referenceTitle,
+		matchedTitle: row.matchedTitle,
 	};
 }
 
