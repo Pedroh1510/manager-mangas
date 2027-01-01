@@ -82,6 +82,16 @@
       "fingerprint": "f9fd45f0e0d6fc17919a712e-0"
     },
     {
+      "rule": "own-await-in-loop",
+      "path": "src/infra/databaseBackup.js",
+      "fingerprint": "11d2fe7606b13890fdb284f6-0"
+    },
+    {
+      "rule": "own-error-without-value",
+      "path": "src/infra/databaseBackup.js",
+      "fingerprint": "6a2120bf2a318867e4d338c0-0"
+    },
+    {
       "rule": "own-query-in-loop",
       "path": "src/repository/coverSuggestions.js",
       "fingerprint": "fa373f9091343fdb76992e56-0"
