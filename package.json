@@ -8,7 +8,7 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
-    "rebuild:approved": "npm rebuild @biomejs/biome esbuild msgpackr-extract sharp --foreground-scripts --ignore-scripts=false",
+    "rebuild:approved": "npm rebuild esbuild msgpackr-extract sharp --foreground-scripts --ignore-scripts=false",
     "test": "vitest ",
     "dev": "nodemon --inspect=0.0.0.0:9229 --ignore 'appdata' --ignore 'downloads' --ignore **/*.test.js \"src/server.js\"",
     "migrations": "node-pg-migrate -m src/infra/migrations --env-path .env",
@@ -19,7 +19,7 @@
     "biome:lint:fix": "npx @biomejs/biome lint --write",
     "biome:format": "npx @biomejs/biome format ./src",
     "biome:format:fix": "npx @biomejs/biome format  --write ./src",
-    "biome:check": "npx @biomejs/biome check --organize-imports-enabled=true ./src",
+    "biome:check": "npx @biomejs/biome check ./src",
     "biome:check:fix": "npx @biomejs/biome check --write ./src",
     "docker:app:test": "docker exec -it mangas npm run test",
     "docker:dev": "docker compose -f ./compose.yml up -d --build && docker logs -f mangas",
@@ -74,7 +74,7 @@
     "winston": "^3.17.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.4",
+    "@biomejs/biome": "2.6.12",
     "@types/adm-zip": "^0.5.7",
     "@types/express": "^5.0.0",
     "@types/morgan": "^1.9.9",

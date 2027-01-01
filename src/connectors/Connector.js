@@ -55,13 +55,13 @@ export default class Connector {
 		throw new Error(`${this.constructor.name} does not implement _getMangas()`);
 	}
 
-	async _getChapters(manga) {
+	async _getChapters(_manga) {
 		throw new Error(
 			`${this.constructor.name} does not implement _getChapters()`,
 		);
 	}
 
-	async _getPages(chapter) {
+	async _getPages(_chapter) {
 		throw new Error(`${this.constructor.name} does not implement _getPages()`);
 	}
 }
