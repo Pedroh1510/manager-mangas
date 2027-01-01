@@ -24,12 +24,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: ./.github/actions/setup
+        id: setup
+      # Only main writes the cache, and only this job; pull requests just read it.
+      - name: Save node_modules
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.setup.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: npm run rebuild:approved
+          path: node_modules
+          key: ${{ steps.setup.outputs.cache-key }}
       - run: npm run biome:lint
 
   tests:
@@ -39,13 +42,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: npm run rebuild:approved
-      - run: npx vitest run src/test/unit --coverage
+      - uses: ./.github/actions/setup
+      # vitest.config.ts keeps one worker for the integration tests; the unit tests can use every core.
+      - run: npx vitest run src/test/unit --coverage --maxWorkers=100%
 
   audit:
     name: Audit
@@ -57,10 +56,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: npm run rebuild:approved
-      - run: npm run audit:ci
+          package-manager-cache: false
+      # npm audit only reads the lock, so nothing is installed but audit-ci itself, at the locked version.
+      - name: Audit the lock
+        run: |
+          version=$(node -p 'require("./package-lock.json").packages["node_modules/audit-ci"].version')
+          npx --yes --ignore-scripts "audit-ci@$version" --config audit-ci.jsonc
 
   gitleaks:
     name: Gitleaks
