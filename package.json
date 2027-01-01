@@ -74,7 +74,7 @@
     "winston": "^3.17.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.4",
+    "@biomejs/biome": "2.6.12",
     "@types/adm-zip": "^0.5.7",
     "@types/express": "^5.0.0",
     "@types/morgan": "^1.9.9",
