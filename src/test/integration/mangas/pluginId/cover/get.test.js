@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import {
@@ -10,7 +10,10 @@ import {
 	expect,
 	test,
 } from 'vitest';
+import { registerForTests } from '../../../../../connectors/registry.js';
+import TestFixtureConnector from '../../../../../connectors/testFixture/TestFixtureConnector.js';
 import CONFIG_ENV from '../../../../../infra/env.js';
+import ConnectorSwitch from '../../../../../service/connectorSwitch.js';
 import FakeImageServer from '../../../../fakes/FakeImageServer.js';
 import orchestrator from '../../../../orchestrator.js';
 
@@ -146,5 +149,49 @@ describe('GET /mangas/:pluginId/cover/:idMangaPlugin', () => {
 			readFile(path.resolve('appdata', '..', 'etc', 'passwd.webp')),
 		).rejects.toThrow();
 		await expect(readdir(coverFolder)).rejects.toThrow();
+	});
+});
+
+describe('GET /mangas/:pluginId/cover/:idMangaPlugin with the connector disabled', () => {
+	beforeAll(async () => {
+		registerForTests('test-fixture', TestFixtureConnector);
+		await ConnectorSwitch.disableConnector({
+			idPlugin: 'test-fixture',
+			reason: 'teste',
+		});
+	});
+
+	afterAll(() => ConnectorSwitch.enableConnector({ idPlugin: 'test-fixture' }));
+
+	test('responds 200 with the stored cover without fetching', async () => {
+		const id = idOf('off-1');
+		const stored = Buffer.from('stored-webp');
+		await writeCatalog([
+			{ id, title: 'A', coverUrl: images.url('/cover.png') },
+		]);
+		await mkdir(coverFolder, { recursive: true });
+		await writeFile(path.join(coverFolder, `${sha1(id)}.webp`), stored);
+		const requestsBefore = images.totalRequests();
+
+		const response = await getCover(id);
+
+		expect(response.status).toEqual(200);
+		expect(response.headers.get('content-type')).toEqual('image/webp');
+		expect(Buffer.from(await response.arrayBuffer())).toEqual(stored);
+		expect(images.totalRequests()).toEqual(requestsBefore);
+	});
+
+	test('responds 404 without fetching when no cover is stored', async () => {
+		const id = idOf('off-2');
+		await writeCatalog([
+			{ id, title: 'A', coverUrl: images.url('/cover.png') },
+		]);
+		const requestsBefore = images.totalRequests();
+
+		const response = await getCover(id);
+
+		expect(response.status).toEqual(404);
+		expect(await response.text()).toEqual('');
+		expect(images.totalRequests()).toEqual(requestsBefore);
 	});
 });
