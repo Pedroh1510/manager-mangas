@@ -1,8 +1,10 @@
 version: 2
 updates:
-  # Bumps the SHA-pinned actions in .github/workflows.
+  # Bumps the SHA-pinned actions in .github/workflows and in the local setup action, which "/" does not cover.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/setup
     schedule:
       interval: weekly
   # Bumps the digest-pinned node base image in the Dockerfile.

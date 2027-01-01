@@ -1,0 +1,36 @@
+name: Setup
+description: Installs Node and node_modules, from the cache when nothing that changes the install has changed. Run it after the checkout.
+
+outputs:
+  cache-hit:
+    description: "'true' when node_modules came from the cache."
+    value: ${{ steps.node-modules.outputs.cache-hit }}
+  cache-key:
+    description: Key to save node_modules under.
+    value: ${{ steps.node-modules.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      id: node
+      with:
+        node-version: 26
+        # node_modules is cached below; the npm download cache would only add a restore and a save per job.
+        package-manager-cache: false
+
+    # Never add restore-keys: a partial match would leave the node_modules of another lock in place.
+    # package.json is in the key because of the package list in rebuild:approved.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: node-modules
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json', 'package.json', '.npmrc') }}
+
+    - if: steps.node-modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
+
+    - if: steps.node-modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm run rebuild:approved
