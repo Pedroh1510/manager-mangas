@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+# The local hooks in .husky never run here.
+env:
+  HUSKY: "0"
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -56,7 +60,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run rebuild:approved
-      - run: npx audit-ci --config audit-ci.jsonc
+      - run: npm run audit:ci
 
   gitleaks:
     name: Gitleaks
