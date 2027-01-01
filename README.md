@@ -239,3 +239,20 @@ src/
 ## Análise estática (SAST)
 
 `npm run sast` roda a mesma análise do CI, com as regras do [sast-rules](https://github.com/Pedroh1510/sast-rules). Só achado novo reprova; os antigos ficam em `.sast-baseline.json`, que só pode diminuir (`npm run sast -- --update-baseline` depois de corrigir). Falso positivo: `// nosemgrep: <regra> — <motivo>`.
+
+## Checagens locais (hooks do git)
+
+Os hooks ficam em `.husky/` e param na primeira falha:
+
+| Hook | O que roda |
+|------|------------|
+| `pre-commit` | `lint-staged` (Biome corrige lint e formatação dos arquivos staged de `src/`) e gitleaks no que está staged |
+| `pre-push` | testes unitários, `npm run sast` e `npm run audit:ci`; push que só apaga branch não roda nada |
+
+Só no CI: lint do `src/` inteiro, cobertura mínima dos testes e gitleaks em todos os commits do PR. O build da imagem acontece no deploy.
+
+**Instalação:** `npm ci` traz husky, lint-staged, Biome, Vitest e audit-ci. O gitleaks vem do `PATH` ou, se faltar, do [mise](https://mise.jdx.dev), que baixa a versão do `ci.yml`; sem nenhum dos dois, o commit é barrado. O `npm run sast` baixa o Opengrep sozinho.
+
+**Quem chama os hooks** são os hooks globais do repo `workstation`, que rodam `.husky/<nome>` nos repos próprios. Não rode `npx husky` nem ponha `husky` no `prepare`: isso troca os hooks globais pelos do repo e desliga a proteção da `main`. Sem os hooks globais, rode `.husky/pre-commit` e `.husky/pre-push` à mão.
+
+`HUSKY=0` desliga os dois hooks; o CI e o `Dockerfile` já usam.

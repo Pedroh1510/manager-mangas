@@ -9,6 +9,7 @@
   },
   "scripts": {
     "sast": "bash scripts/sast.sh",
+    "audit:ci": "audit-ci --config audit-ci.jsonc",
     "rebuild:approved": "npm rebuild esbuild msgpackr-extract sharp --foreground-scripts --ignore-scripts=false",
     "test": "vitest ",
     "dev": "nodemon --inspect=0.0.0.0:9229 --ignore 'appdata' --ignore 'downloads' --ignore **/*.test.js \"src/server.js\"",
@@ -82,8 +83,13 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^4.1.12",
     "audit-ci": "^8.1.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "nodemon": "^3.1.9",
     "vitest": "^4.1.12"
+  },
+  "lint-staged": {
+    "src/**": "biome check --write --error-on-warnings --assist-enabled=false --no-errors-on-unmatched --files-ignore-unknown=true"
   },
   "overrides": {
     "parse5": "8.1.1",
