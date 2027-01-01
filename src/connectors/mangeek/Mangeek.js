@@ -35,7 +35,7 @@ export default class Mangeek extends Connector {
 		try {
 			const data = await this.fetchJSON(request);
 			return data?.tags ?? [];
-		} catch (error) {
+		} catch {
 			const data = await this.fetchJSON(request);
 			return data?.tags ?? [];
 		}

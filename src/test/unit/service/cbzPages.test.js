@@ -30,7 +30,9 @@ afterEach(() => rm(root, { recursive: true, force: true }));
 
 async function writeCbz(name, pages) {
 	const zip = new AdmZip();
-	pages.forEach((page, index) => zip.addFile(`${index + 1}.webp`, page));
+	pages.forEach((page, index) => {
+		zip.addFile(`${index + 1}.webp`, page);
+	});
 	const path = join(root, name);
 	await writeFile(path, zip.toBuffer());
 	return path;
