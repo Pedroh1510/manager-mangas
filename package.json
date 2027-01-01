@@ -8,6 +8,7 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
+    "sast": "bash scripts/sast.sh",
     "rebuild:approved": "npm rebuild esbuild msgpackr-extract sharp --foreground-scripts --ignore-scripts=false",
     "test": "vitest ",
     "dev": "nodemon --inspect=0.0.0.0:9229 --ignore 'appdata' --ignore 'downloads' --ignore **/*.test.js \"src/server.js\"",

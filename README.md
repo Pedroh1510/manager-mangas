@@ -211,3 +211,7 @@ src/
 ├── routes.js           # Roteamento principal
 └── server.js           # Entry point
 ```
+
+## Análise estática (SAST)
+
+`npm run sast` roda a mesma análise do CI, com as regras do [sast-rules](https://github.com/Pedroh1510/sast-rules). Só achado novo reprova; os antigos ficam em `.sast-baseline.json`, que só pode diminuir (`npm run sast -- --update-baseline` depois de corrigir). Falso positivo: `// nosemgrep: <regra> — <motivo>`.
