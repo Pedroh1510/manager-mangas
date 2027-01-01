@@ -6,6 +6,7 @@ import database from '../infra/database.js';
 import CONFIG_ENV from '../infra/env.js';
 import Download from '../service/download.js';
 import MangaAdminService from '../service/mangaAdmin.js';
+import MigrationsService from '../service/migrations.js';
 
 const webServiceAddress = CONFIG_ENV.URL;
 async function waitForAllServices() {
@@ -30,7 +31,7 @@ async function clearDatabase() {
 }
 
 async function runMigrations() {
-	await fetch(`${webServiceAddress}/migrations`, { method: 'POST' });
+	await MigrationsService.run();
 }
 
 async function seedDatabase() {
