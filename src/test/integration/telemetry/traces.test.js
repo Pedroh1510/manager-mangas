@@ -126,7 +126,7 @@ beforeAll(async () => {
 		{ retries: 100, minTimeout: 200, maxTimeout: 1000 },
 	);
 	await orchestrator.clearDatabase();
-	await fetch(`${baseUrl}/migrations`, { method: 'POST' });
+	await orchestrator.runMigrations();
 	await orchestrator.seedDatabase();
 
 	const response = await fetch(`${baseUrl}${ROUTE}?idPlugin=test-fixture`);

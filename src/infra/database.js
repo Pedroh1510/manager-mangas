@@ -23,7 +23,7 @@ export function createPool(overrides = {}) {
 		user: CONFIG_ENV.POSTGRES_USER,
 		password: CONFIG_ENV.POSTGRES_PASSWORD,
 		application_name: CONFIG_ENV.APPLICATION_NAME,
-		ssl: CONFIG_ENV.ENV === 'production',
+		ssl: CONFIG_ENV.POSTGRES_SSL,
 		max: CONFIG_ENV.POSTGRES_POOL_MAX,
 		idleTimeoutMillis: IDLE_TIMEOUT_MS,
 		...overrides,

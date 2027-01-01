@@ -15,4 +15,12 @@ describe('GET /migrations', () => {
 		const body = await response.json();
 		expect(body?.length).toBeGreaterThanOrEqual(1);
 	});
+
+	test('migrations cannot be applied over HTTP', async () => {
+		const response = await fetch(
+			`${orchestrator.webServiceAddress}/migrations`,
+			{ method: 'POST' },
+		);
+		expect(response.status).toEqual(404);
+	});
 });

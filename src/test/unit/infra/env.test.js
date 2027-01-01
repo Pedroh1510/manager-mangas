@@ -45,6 +45,19 @@ describe('env parsing', () => {
 		expect(await loadPoolMax('4')).toBe(4);
 	});
 
+	test('database backups default to a folder inside the appdata mount', async () => {
+		const loadBackupDir = async (value) => {
+			vi.resetModules();
+			vi.stubEnv('DB_BACKUP_DIR', value);
+			const { default: env } = await import('../../../infra/env.js');
+			vi.unstubAllEnvs();
+			return env.DB_BACKUP_DIR;
+		};
+
+		expect(await loadBackupDir(undefined)).toBe('/app/appdata/db-backups');
+		expect(await loadBackupDir('/backups')).toBe('/backups');
+	});
+
 	test('title match settings are bounded with defaults', async () => {
 		const load = async (vars) => {
 			vi.resetModules();

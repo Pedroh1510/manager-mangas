@@ -6,6 +6,7 @@ export default class FakeLogger {
 	warnings = [];
 	errors = [];
 	debugs = [];
+	infos = [];
 
 	warn(entry) {
 		this.warnings.push(entry);
@@ -19,5 +20,7 @@ export default class FakeLogger {
 		this.debugs.push(entry);
 	}
 
-	info() {}
+	info(entry) {
+		this.infos.push(entry);
+	}
 }

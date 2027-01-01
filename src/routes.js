@@ -87,17 +87,3 @@ router.get('/migrations', async (_, res) => {
 	const migrations = await MigrationsService.dryRun();
 	res.status(200).json(migrations);
 });
-
-/**
- * @swagger
- * /migrations:
- *   post:
- *     tags: [Migrations]
- *     responses:
- *       200:
- *         description: Returns a list migrations applied
- */
-router.post('/migrations', async (_, res) => {
-	const migrations = await MigrationsService.run();
-	res.status(201).json(migrations);
-});
