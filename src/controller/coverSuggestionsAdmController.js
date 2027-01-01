@@ -25,7 +25,8 @@ export default coverSuggestionsAdmController;
  *           Returns { suggestions, conflicts }. coverReferenceType tells which cover matched:
  *           "link" (the one of coverReferenceIdPlugin + coverReferenceIdMangaPlugin), "manga" (the
  *           manga's own cover) or null (title-only, or matched before references were recorded).
- *           referenceTitle and matchedTitle are the winning pair behind titleSimilarity, or null
+ *           referenceTitle and matchedTitle are the winning pair behind titleSimilarity, or null.
+ *           decidedAt is when the suggestion was accepted or dismissed (ISO 8601, UTC), or null while pending
  *       400:
  *         description: Invalid status
  */
@@ -73,7 +74,7 @@ coverSuggestionsAdmController.post(
  * /mangas/adm/suggestions/{idSuggestion}/dismiss:
  *   post:
  *     tags: [MangaAdm]
- *     description: Dismiss a suggestion for good
+ *     description: Dismiss a suggestion; recalculating never brings it back, only restore does
  *     parameters:
  *       - name: idSuggestion
  *         in: path
@@ -95,6 +96,36 @@ coverSuggestionsAdmController.post(
 	async (req, res) => {
 		const idSuggestion = Number(req.params.idSuggestion);
 		res.status(200).send(await SuggestionService.dismiss({ idSuggestion }));
+	},
+);
+
+/**
+ * @swagger
+ * /mangas/adm/suggestions/{idSuggestion}/restore:
+ *   post:
+ *     tags: [MangaAdm]
+ *     description: Undo a dismiss, returning the suggestion to pending
+ *     parameters:
+ *       - name: idSuggestion
+ *         in: path
+ *         required: true
+ *         type: integer
+ *     responses:
+ *       200:
+ *         description: Returns { idSuggestion, status }
+ *       400:
+ *         description: Invalid idSuggestion
+ *       404:
+ *         description: Suggestion not found
+ *       409:
+ *         description: Suggestion is not dismissed
+ */
+coverSuggestionsAdmController.post(
+	'/suggestions/:idSuggestion/restore',
+	CoverSuggestionsValidator.idSuggestionParam,
+	async (req, res) => {
+		const idSuggestion = Number(req.params.idSuggestion);
+		res.status(200).send(await SuggestionService.restore({ idSuggestion }));
 	},
 );
 

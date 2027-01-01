@@ -1,10 +1,12 @@
 import database from '../infra/database.js';
 
+// "decidedAt" has no time zone: the cast reads it in the zone now() wrote it in,
+// so the app gets the right instant even when its own zone is another one.
 const SUGGESTION_COLUMNS = `s."idCoverSuggestion" AS "idSuggestion", s."idManga", m."title",
 	s."idPlugin", s."idMangaPlugin", s."titlePlugin", s."band", s."origin", s."status",
 	greatest(s."dSimilarity", s."pSimilarity") AS "score", s."titleSimilarity",
 	s."coverReferenceType", s."coverReferenceIdPlugin", s."coverReferenceIdMangaPlugin",
-	s."referenceTitle", s."matchedTitle",
+	s."referenceTitle", s."matchedTitle", s."decidedAt"::timestamptz AS "decidedAt",
 	other."idManga" AS "conflictIdManga", otherManga."title" AS "conflictTitle"`;
 
 // A suggestion is a conflict while its item is linked to another manga; the
