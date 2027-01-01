@@ -15,7 +15,7 @@ API REST para gerenciamento e download de mangás, com suporte a fontes via plug
 
 ## Tecnologias
 
-- **Runtime:** Node.js 22
+- **Runtime:** Node.js 26
 - **Framework:** Express
 - **Banco de dados:** PostgreSQL
 - **Fila:** Redis + BullMQ
@@ -26,7 +26,7 @@ API REST para gerenciamento e download de mangás, com suporte a fontes via plug
 
 ## Pré-requisitos
 
-- Node.js 22+
+- Node.js 26+
 - PostgreSQL
 - Redis
 - Docker (opcional, recomendado)

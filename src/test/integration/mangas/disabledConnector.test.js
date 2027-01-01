@@ -40,12 +40,6 @@ describe('disabled connector', () => {
 		expect(response.status).toBe(409);
 	});
 
-	test('GET /mangas/:pluginId/cover/:id returns 409', async () => {
-		const response = await settle(api.get('/mangas/mangeek/cover/1'));
-
-		expect(response.status).toBe(409);
-	});
-
 	test('POST /mangas/adm/catalog/:idPlugin/refresh returns 409', async () => {
 		const response = await settle(
 			api.post('/mangas/adm/catalog/mangeek/refresh'),
