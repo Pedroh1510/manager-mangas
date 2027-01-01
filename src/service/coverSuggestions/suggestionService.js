@@ -17,6 +17,7 @@ function toSuggestion(row) {
 		coverReferenceIdMangaPlugin: row.coverReferenceIdMangaPlugin,
 		referenceTitle: row.referenceTitle,
 		matchedTitle: row.matchedTitle,
+		decidedAt: row.decidedAt,
 	};
 }
 
@@ -44,7 +45,7 @@ function conflict(message) {
 
 /**
  * Builds the admin side of suggestions: list, accept (links the connector),
- * dismiss and per-manga refresh.
+ * dismiss, restore (undoes a dismiss) and per-manga refresh.
  * @example await createSuggestionService(deps).accept({ idSuggestion: 3 }) // { idMangaConnector, idManga, idPlugin }
  */
 export function createSuggestionService({
@@ -79,20 +80,16 @@ export function createSuggestionService({
 			);
 	}
 
-	async function claim(idSuggestion, to) {
-		const moved = await repository.moveStatus({
-			idSuggestion,
-			from: 'pending',
-			to,
-		});
+	async function claim({ idSuggestion, from, to }) {
+		const moved = await repository.moveStatus({ idSuggestion, from, to });
 		if (!moved)
-			throw conflict(`Suggestion ${idSuggestion} is no longer pending`);
+			throw conflict(`Suggestion ${idSuggestion} is no longer ${from}`);
 	}
 
 	async function accept({ idSuggestion }) {
 		const suggestion = await findOrFail(idSuggestion);
 		await assertAcceptable(suggestion);
-		await claim(idSuggestion, 'accepted');
+		await claim({ idSuggestion, from: 'pending', to: 'accepted' });
 		const { idManga, idPlugin, idMangaPlugin, titlePlugin } = suggestion;
 		try {
 			return await linkConnector({
@@ -113,8 +110,14 @@ export function createSuggestionService({
 
 	async function dismiss({ idSuggestion }) {
 		await findOrFail(idSuggestion);
-		await claim(idSuggestion, 'dismissed');
+		await claim({ idSuggestion, from: 'pending', to: 'dismissed' });
 		return { idSuggestion, status: 'dismissed' };
+	}
+
+	async function restore({ idSuggestion }) {
+		await findOrFail(idSuggestion);
+		await claim({ idSuggestion, from: 'dismissed', to: 'pending' });
+		return { idSuggestion, status: 'pending' };
 	}
 
 	async function list({ status }) {
@@ -140,5 +143,5 @@ export function createSuggestionService({
 		return { idManga, ...splitConflicts(pending) };
 	}
 
-	return { list, accept, dismiss, refresh };
+	return { list, accept, dismiss, restore, refresh };
 }

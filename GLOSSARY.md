@@ -29,6 +29,9 @@ Capa de um Link de conector já ligado ao mangá, usada para comparar com as cap
 **Título de referência**:
 Título do mangá, um título alternativo dele ou o título de um Link de conector, comparado com os títulos de um item do Catálogo.
 
+**Sugestão recusada**:
+Sugestão de link que você recusou; ela não volta sozinha quando as sugestões são recalculadas, só com Desfazer.
+
 **Descoberta de capítulos**:
 Consulta aos links ativos de um mangá para registrar capítulos ainda desconhecidos.
 _Avoid_: buscar capítulos, update de capítulos

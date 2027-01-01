@@ -72,6 +72,7 @@ describe('GET /mangas/adm/suggestions', () => {
 			coverReferenceIdMangaPlugin: null,
 			referenceTitle: null,
 			matchedTitle: null,
+			decidedAt: null,
 		});
 		expect(body.conflicts).toEqual([
 			expect.objectContaining({
@@ -145,6 +146,25 @@ describe('GET /mangas/adm/suggestions', () => {
 		]);
 	});
 
+	test('exposes when a suggestion was dismissed', async () => {
+		const idManga = await seedManga('Decided manga');
+		const idSuggestion = await seedSuggestion(idManga, 'mangeek', 'decided');
+		const before = Date.now();
+		await call('POST', `/mangas/adm/suggestions/${idSuggestion}/dismiss`);
+
+		const { body } = await call(
+			'GET',
+			'/mangas/adm/suggestions?status=dismissed',
+		);
+
+		const { decidedAt } = body.suggestions.find(
+			(s) => s.idSuggestion === idSuggestion,
+		);
+		// An instant, whatever the time zones of the app and of the database.
+		const elapsedMs = Math.abs(Date.parse(decidedAt) - before);
+		expect(elapsedMs).toBeLessThan(60_000);
+	});
+
 	test('filters by status and rejects an unknown status', async () => {
 		const dismissed = await call(
 			'GET',
@@ -157,7 +177,10 @@ describe('GET /mangas/adm/suggestions', () => {
 		const invalid = await call('GET', '/mangas/adm/suggestions?status=xyz');
 
 		expect(dismissed.status).toBe(200);
-		expect(dismissed.body.suggestions.map((s) => s.idSuggestion)).toEqual([
+		const dismissedOfManga = dismissed.body.suggestions.filter(
+			(s) => s.idManga === ids.idManga,
+		);
+		expect(dismissedOfManga.map((s) => s.idSuggestion)).toEqual([
 			ids.dismissed,
 		]);
 		expect(dismissed.body.conflicts).toEqual([]);
