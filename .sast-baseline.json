@@ -1,0 +1,295 @@
+{
+  "rulesHash": "cdd3dc27ae34c050a2082eb5021eac85fb8f974ba5385f667114c9c2f5c736a5",
+  "findings": [
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/blitztoons/BlitzToons.js",
+      "fingerprint": "67dbb2934e098cb41d562126-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/connectors/blitztoons/BlitzToons.js",
+      "fingerprint": "1532d3ad93859ef0dddfb702-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/connectors/Connector.js",
+      "fingerprint": "802ec98a490df0f4451d4a5c-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/mangeek/Mangeek.js",
+      "fingerprint": "fe9e82faaa3266e8045def78-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/mangeek/Mangeek.js",
+      "fingerprint": "b4fc4f54ab8fdc689df239fa-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/connectors/nexusmangas/NexusMangas.js",
+      "fingerprint": "aeac2a5f9051cb907232f972-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/connectors/nexusmangas/NexusMangas.js",
+      "fingerprint": "11e75711653d2697a7d860d2-0"
+    },
+    {
+      "rule": "own-hardcoded-secret",
+      "path": "src/connectors/nexustoons/NexusToons.js",
+      "fingerprint": "816d6ae6a9a5889cb8272300-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/nexustoons/NexusToons.js",
+      "fingerprint": "4c97e9fdfa3dc8e73d7c3f66-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/connectors/nexustoons/NexusToons.js",
+      "fingerprint": "e38f182c1ef28a2038c2c804-0"
+    },
+    {
+      "rule": "own-unvalidated-json-parse",
+      "path": "src/connectors/wicomix/rscPayload.js",
+      "fingerprint": "63861ce0247d12a407a0bc4d-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/wicomix/WiComix.js",
+      "fingerprint": "f55a12907892494069d613e2-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/wicomix/WiComix.js",
+      "fingerprint": "cad889b1ff33d18f07496e1c-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/connectors/wicomix/WiComix.js",
+      "fingerprint": "efa8e6a846f34a4db64e4c36-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/connectors/wicomix/WiComix.js",
+      "fingerprint": "4a1b257679e1561d715f090c-0"
+    },
+    {
+      "rule": "own-http-without-timeout",
+      "path": "src/infra/api.js",
+      "fingerprint": "f9fd45f0e0d6fc17919a712e-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/infra/databaseBackup.js",
+      "fingerprint": "11d2fe7606b13890fdb284f6-0"
+    },
+    {
+      "rule": "own-error-without-value",
+      "path": "src/infra/databaseBackup.js",
+      "fingerprint": "6a2120bf2a318867e4d338c0-0"
+    },
+    {
+      "rule": "own-query-in-loop",
+      "path": "src/repository/coverSuggestions.js",
+      "fingerprint": "fa373f9091343fdb76992e56-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/altTitles.js",
+      "fingerprint": "a00dbb303cf24741224d2569-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/altTitles.js",
+      "fingerprint": "76546d625daaeb39c85be57e-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/blankChapterSweep.js",
+      "fingerprint": "594e7937319b4a66b1589862-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/chapterDiscovery.js",
+      "fingerprint": "a38ba9905c3317856d39b4bf-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/chapterGap.js",
+      "fingerprint": "b327187a893b9d749cdae8a8-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/chapterGap.js",
+      "fingerprint": "48eef35b611fbe87b91e5317-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/covers/coverService.js",
+      "fingerprint": "2cccc18a17e524bba7e0cc30-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/coverSuggestions/indexSync.js",
+      "fingerprint": "6fc9887416d8a2572769b53d-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/coverSuggestions/matching.js",
+      "fingerprint": "3c9ac2bf44004a2962e8bfc4-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/coverSuggestions/matching.js",
+      "fingerprint": "f46dc268f78ad6f193fbd171-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/coverSuggestions/matching.js",
+      "fingerprint": "027f76f3d860f98a7222ccfe-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/imageDownloader.js",
+      "fingerprint": "994092757d805f14bc02ae71-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/kavita/cleanupReadChapters.js",
+      "fingerprint": "e0c860505afed65b4e85d6e4-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/kavita/cleanupReadChapters.js",
+      "fingerprint": "309a2e9600b15a9dc01e8c02-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/manga.js",
+      "fingerprint": "1ced2b8ee4a694454e5616a2-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "bb0a5479370c95987e7aa692-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "25b7936b546a54aea7e6bb2a-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "3cc9a7a588d52f581bdb7118-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "cc2030e66601be758a913f39-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "bb602caa3022a1b0330982ff-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "2570474414a677f068b9356d-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/mangaAdmin.js",
+      "fingerprint": "bd98d35ce9b0d619a453c45b-0"
+    },
+    {
+      "rule": "unsafe-dynamic-method",
+      "path": "src/service/queue/backgroundQueue.js",
+      "fingerprint": "dc7f8f327bf0f388218fe170-0"
+    },
+    {
+      "rule": "own-await-in-loop",
+      "path": "src/service/queue/connectorQueue.js",
+      "fingerprint": "7b1a3d7c4cf553a8b13576a7-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/BlitzToons.test.js",
+      "fingerprint": "7a963646347ba29c277d31cc-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/BlitzToons.test.js",
+      "fingerprint": "760915b7a5bcf7827ef2df1b-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/BlitzToons.test.js",
+      "fingerprint": "bcd631a0a4b5df0017851ac1-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/BlitzToons.test.js",
+      "fingerprint": "73b9f38a15a03d26621d0a05-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/BlitzToons.test.js",
+      "fingerprint": "15940a4c868a2c725ff18d8a-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/BlitzToons.test.js",
+      "fingerprint": "90b69503a8ba816136e09ce3-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/blitztoons/markup.test.js",
+      "fingerprint": "7135db0974706a031b9c4903-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/nexusmangas/NexusMangas.test.js",
+      "fingerprint": "fc6bf002056a8e46482fc3d1-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/wicomix/WiComix.test.js",
+      "fingerprint": "0efb01b4de86e98e3b175d4c-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/wicomix/WiComix.test.js",
+      "fingerprint": "bf4f7940ee398853f1b305f6-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/wicomix/WiComix.test.js",
+      "fingerprint": "024f3650696e57c653d56e59-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/wicomix/WiComix.test.js",
+      "fingerprint": "858a3a4259234d2aa627af64-0"
+    },
+    {
+      "rule": "html-in-template-string",
+      "path": "src/test/unit/connectors/wicomix/WiComix.test.js",
+      "fingerprint": "e31cfc0cc010de4b8eb4c9dd-0"
+    },
+    {
+      "rule": "unsafe-dynamic-method",
+      "path": "src/test/unit/service/mangaAdmin.test.js",
+      "fingerprint": "88520443e2add8a0f8a9d15c-0"
+    },
+    {
+      "rule": "own-unvalidated-json-parse",
+      "path": "src/utils/mangaCatalog.js",
+      "fingerprint": "38a35c5365fa1ee1edb265af-0"
+    }
+  ]
+}

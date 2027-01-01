@@ -80,11 +80,19 @@ jobs:
           if [ "$count" -eq 0 ]; then echo "::error::no commits in ${range[*]}"; exit 1; fi
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git /repo --redact --log-opts="${range[*]}"
 
+  # Rules, baseline check and Opengrep version live in sast-rules; run locally with `npm run sast`.
+  sast:
+    name: SAST
+    permissions:
+      contents: read
+      security-events: write
+    uses: Pedroh1510/sast-rules/.github/workflows/sast.yml@cbd9b8d3a60f3ef2966ec6131f30128ede552b48 # v1.0.0
+
   # The only check the main ruleset requires: adding a job here never touches the ruleset.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [lint, tests, audit, gitleaks]
+    needs: [lint, tests, audit, gitleaks, sast]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded
