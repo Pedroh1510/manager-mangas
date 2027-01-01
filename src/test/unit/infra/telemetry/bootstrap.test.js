@@ -10,8 +10,14 @@ test('the image starts node with the telemetry bootstrap and no npm wrapper', ()
 		.split('\n')
 		.find((line) => line.startsWith('CMD '));
 
-	// npm prints a banner and `npm error` lines on SIGTERM: not JSON (AC 17)
-	expect(JSON.parse(cmd.slice('CMD '.length))).toEqual(START);
+	// npm prints a banner and `npm error` lines on SIGTERM: not JSON (AC 17).
+	// `&&` keeps the app down when the migration fails; `exec` makes it PID 1,
+	// the process Docker signals.
+	expect(JSON.parse(cmd.slice('CMD '.length))).toEqual([
+		'sh',
+		'-c',
+		`node src/scripts/migrateOnStart.js && exec ${START.join(' ')}`,
+	]);
 });
 
 test('npm run server starts the same command', () => {

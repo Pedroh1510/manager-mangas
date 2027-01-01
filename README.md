@@ -51,6 +51,8 @@ URL_DOC=http://localhost:3001
 CONCURRENCY=1
 ENABLE_JOB=true
 # opcionais
+POSTGRES_SSL=false                 # "true" liga SSL na conexão com o Postgres; padrão: desligado, em qualquer ambiente
+DB_BACKUP_DIR=/app/appdata/db-backups  # backups feitos antes das migrations ao subir o container
 POSTGRES_POOL_MAX=10               # máximo de conexões abertas com o Postgres pelo processo; padrão: 10
 IMAGE_CONVERSION_ENABLED=true      # "false" grava as páginas no formato original, sem converter para webp
 IMAGE_CONVERSION_CONCURRENCY=3     # conversões simultâneas no processo; padrão: núcleos - 1 (mínimo 1)
@@ -96,6 +98,29 @@ npm run migrations:create -- nome-da-migration
 npm run migrations:up
 ```
 
+### Em produção: ao subir o container
+
+O comando da imagem roda `src/scripts/migrateOnStart.js` antes do app:
+
+1. Confere as migrations pendentes. Sem pendentes, o app sobe direto, sem backup.
+2. Com pendentes, faz `pg_dump` do schema `public` em `DB_BACKUP_DIR` e guarda os 10 backups mais novos. Só arquivo terminado em `.dump` é backup completo.
+3. Aplica todas as pendentes em uma única transação e sobe o app.
+
+Se qualquer etapa falhar, o container sai com erro e o app não sobe. O log traz o erro e, se já houver, o caminho do backup. No Coolify, o container antigo continua no ar.
+
+**O app antigo ainda roda enquanto a migration é aplicada**, e continua rodando se o container novo falhar depois dela. Toda migration precisa funcionar com a versão anterior do app: para remover ou renomear uma coluna, primeiro publique o código que não a usa e só depois a migration. Uma migration com `pgm.noTransaction()` quebra a transação única e pode ficar aplicada pela metade.
+
+**A migração automática é só de estrutura.** Migração de dados que pede revisão vira um script separado em `src/scripts/`, rodado à mão depois do "sim" do usuário.
+
+Para restaurar um backup, pare o app e rode, com a imagem do app (o `pg_restore` do Postgres 16 não lê o arquivo):
+
+```bash
+# PGHOST, PGUSER, PGPASSWORD e PGDATABASE apontando para o banco; apaga e recria as tabelas
+pg_restore --clean --if-exists --no-owner -d "$PGDATABASE" /app/appdata/db-backups/mangas-<data>.dump
+```
+
+Contra o Postgres 16, ele avisa `unrecognized configuration parameter "transaction_timeout"`, diz `errors ignored on restore: 1` e sai com código 1. Esse erro é esperado e não afeta os dados; qualquer outro não é.
+
 ## API
 
 ### Endpoints Públicos
@@ -104,7 +129,6 @@ npm run migrations:up
 |--------|------|-----------|
 | `GET` | `/status` | Verifica status da API e banco de dados |
 | `GET` | `/migrations` | Lista migrations pendentes |
-| `POST` | `/migrations` | Aplica migrations pendentes |
 | `GET` | `/mangas/plugins` | Lista plugins disponíveis (filtro por `?name=`) |
 | `GET` | `/mangas/:pluginId` | Lista mangás de um plugin (filtro por `?title=`) |
 | `GET` | `/mangas/:pluginId/manga` | Lista capítulos de um mangá (`?mangaId=`) |

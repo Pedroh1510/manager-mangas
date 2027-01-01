@@ -49,6 +49,34 @@ describe('database.query', () => {
 	});
 });
 
+describe('Postgres SSL', () => {
+	const loadPoolSsl = async (vars) => {
+		vi.resetModules();
+		for (const [name, value] of Object.entries(vars)) vi.stubEnv(name, value);
+		const { createPool: createFreshPool } = await import(
+			'../../../infra/database.js'
+		);
+		vi.unstubAllEnvs();
+		return createFreshPool().options.ssl;
+	};
+
+	test('is off by default, also in production', async () => {
+		const unset = { POSTGRES_SSL: undefined, ENV: undefined };
+
+		expect(await loadPoolSsl(unset)).toBe(false);
+		expect(await loadPoolSsl({ ...unset, NODE_ENV: 'production' })).toBe(false);
+		expect(await loadPoolSsl({ ...unset, ENV: 'production' })).toBe(false);
+		expect(await loadPoolSsl({ ...unset, POSTGRES_SSL: 'false' })).toBe(false);
+	});
+
+	test('is on with POSTGRES_SSL=true in any environment', async () => {
+		expect(await loadPoolSsl({ POSTGRES_SSL: 'true' })).toBe(true);
+		expect(
+			await loadPoolSsl({ POSTGRES_SSL: 'true', NODE_ENV: 'production' }),
+		).toBe(true);
+	});
+});
+
 describe('database pool lifecycle', () => {
 	test('checkoutClient hands out a pooled client', async () => {
 		const client = new FakePoolClient();
